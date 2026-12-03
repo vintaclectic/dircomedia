@@ -52,3 +52,9 @@ future phases. Check the journal before restructuring anything.
 **Example violation:** relying on `pm2 save` + `pm2 resurrect` alone to survive a reboot — one save during an outage erases the stack forever.
 
 **Example compliance:** `dircomedia-guard.sh` — proven 2026-10-06 by `pm2 delete`-ing all 7 services and watching the guard restore 7/7 online + 4 ports 200, with `dump.pm2` re-populated.
+
+## Reddit / community copy (learned 2026-12-03 — full rule in ~/.claude/council-loop/docs/LESSONS.md "Reddit posts are reveals, not apologies")
+- Lead with ONE thing people can do or see today; the title names the capability, never quotes a critic.
+- ~120-200 words, plus a 15-30s demo video or screenshot. Policy/ops/pricing go in a pinned comment or linked page.
+- Every number measured in the same session. If you cannot see the original post (no Reddit account access from here), ask Vinta to paste it — never write a follow-up blind.
+- Reference draft: ~/.claude/council-loop/state/docs/REDDIT-REVEAL-DRAFT-20261203.md
