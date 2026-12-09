@@ -1,0 +1,150 @@
+{
+  "brand": "DirHaven — Discover more. Share less.",
+  "mission": "DirHaven community campaign",
+  "phase": "Privacy correction ready for owner review",
+  "reviewed_at": "2026-11-26",
+  "reviews": [
+    {
+      "reviewer": "Claude · authenticated Vint Browser",
+      "finding": "Verified the existing Reddit connection screen, masked app credentials, and production callback. The saved grant needs reconnection and written commercial permission is outstanding."
+    },
+    {
+      "reviewer": "Codex · implementation audit",
+      "finding": "The alpha announcement’s zero-data claim conflicts with stored accounts, sessions, checkout events, bug reports, and search-history records. Watch history starts disabled. Signed-in checkout events can carry a user ID."
+    },
+    {
+      "reviewer": "Codex · community evidence",
+      "finding": "Five favorable reader comments in the reviewed sample had a combined displayed net score of 36. One home-server playback comment accounted for 27. Readers also raised concerns about directory operators, caching and monetization."
+    },
+    {
+      "reviewer": "Claude · campaign review",
+      "finding": "Lead with the correction in the original discussion. Use the browser playback question for a subsequent test. Exclude a proposed statement about work in progress that the implementation audit could not verify."
+    },
+    {
+      "reviewer": "Vintinuum local · interface review",
+      "finding": "Distinguish measured status, unavailable data and pending approval on the campaign desk. A separate campaign review attempt returned no verdict."
+    }
+  ],
+  "decisions": [
+    "The owner can edit or reply to the original alpha announcement after reviewing the correction. The publisher currently supports new Reddit submissions, so the reply stays outside its broadcast queue.",
+    "The selected X draft is waiting for owner approval. Its wording addresses the earlier Reddit claim and avoids repeating the previously published Favorites promotion.",
+    "Store public evidence links and aggregate observations. Give positive organic comments 35%, exact upvotes on those comments 30%, positive follow-up conversations 25% and organic recommendations 10%. Traffic receives zero weight. Leave unobserved outcomes unknown.",
+    "Use the existing weekly timer to refresh the evidence summary. Hold new drafts while a channel already has a pending campaign decision.",
+    "Consider r/sideprojects only for a material update following a fresh rule and flair check. Hold new promotional threads in r/opendirectories absent permission. Exclude unapproved commercial posts in r/DataHoarder and freemium aggregator promotions in r/InternetIsBeautiful."
+  ],
+  "candidates": [
+    {
+      "name": "Selected · Reddit correction",
+      "copy": "I wrote in the alpha post that DirHaven collected no data. That was wrong. Watch history starts off. DirHaven stores account and session records, and a checkout event can be linked to a signed-in account. For those who asked about playing video from a home server, what would you want to know about the connection before you press play? A description is enough. Please keep private server links private.",
+      "decision": "Ready for owner review as an edit or reply in the original thread.",
+      "action": "reply_to_original"
+    },
+    {
+      "name": "Selected · X correction",
+      "copy": "Our Reddit alpha post said DirHaven collected no data. We were wrong. Watch history starts off. DirHaven stores account and session records, and checkout events can be linked to a signed-in account. What would you want to know before playing a video from your home server?",
+      "decision": "Saved in Approvals."
+    },
+    {
+      "name": "Follow-up · browser playback",
+      "copy": "I build DirHaven. Has the same public video played in one browser and failed in another? If you tried it, the browser and file format would help me understand what happened. Please keep private server links private.",
+      "decision": "Hold for a later test after the correction. Verify the placement and choose a public fixture first."
+    },
+    {
+      "name": "Deferred · archive discovery",
+      "copy": "I build DirHaven. When a directory link disappears, what do you look for in an archived copy before sharing it?",
+      "decision": "Deferred. The original discussion gives more direct evidence for playback and transparency. A previous Favorites promotion already has an X receipt."
+    }
+  ],
+  "selected_broadcast_id": "289f4aef-1edd-467c-bc92-f193dd936297",
+  "evidence": [
+    {
+      "label": "Original DirHaven alpha discussion",
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/after_months_of_building_this_is_almost_ready/"
+    },
+    {
+      "label": "Home-server playback · displayed score +27",
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2e95i/"
+    },
+    {
+      "label": "Directory operators’ concerns · displayed score +34",
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc4yyss/"
+    },
+    {
+      "label": "Privacy discussion",
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pcy4wqw/"
+    },
+    {
+      "label": "Reddit Responsible Builder Policy",
+      "url": "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy"
+    },
+    {
+      "label": "Previous X publication",
+      "url": "https://x.com/i/status/2126163188693487791"
+    },
+    {
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2qdx6/",
+      "label": "A reader asked how it would work with Plex."
+    },
+    {
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc3rpdf/",
+      "label": "A reader expressed interest in Jellyfin interoperability and inspecting the source."
+    },
+    {
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2k8s9/",
+      "label": "A reader wanted to try the product and assess performance."
+    },
+    {
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2w4gf/",
+      "label": "A reader expressed enthusiasm about trying the product."
+    },
+    {
+      "url": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pdsu42u/",
+      "label": "A reader questioned caching disclosures, search quality, and monetization."
+    }
+  ],
+  "feedback_summary": "Five favorable reader comments in the reviewed sample. Their combined displayed net score was 36. Exact upvotes and complete conversation and recommendation counts are unavailable.",
+  "infrastructure": {
+    "dirhaven": "dirhaven-vps:/home/vinta/dirhaven",
+    "dirco_media": "brain-srv:/home/vinta/dircomedia",
+    "council_router": "/home/vinta/.claude/council-loop/lib/llm-router.js",
+    "browser_task": "DIRCO-REDDIT-SETUP-20261126",
+    "reddit_callback": "https://dircomedia.com/api/v1/oauth/reddit/callback",
+    "preserved_reddit_draft": "3422e0d4-e48e-4f07-908c-86da9af9cd42"
+  },
+  "privacy_evidence": {
+    "deployed_commit": "1a8357c8bdfb11e2b55eae8ffc64a66ab2eb5953",
+    "account_storage": "server/database.js:11036",
+    "signed_in_checkout": "server/routes/payment.routes.js:57",
+    "watch_position_preference": "server/routes/favorites-shared.routes.js:315",
+    "cautions": [
+      "An external search provider can receive terms.",
+      "An absolute promise about IP retention, deletion or tracking is unsupported."
+    ]
+  },
+  "routing": {
+    "used": [
+      "Claude via the Council router",
+      "Codex independent reviews",
+      "Vintinuum local interface review"
+    ],
+    "limits": "The router reported the metered spending limit exceeded. Additional metered reviews were held. A local campaign review returned no verdict."
+  },
+  "original_publication": {
+    "project": "dirhaven_app",
+    "platform": "reddit",
+    "status": "published",
+    "post_id": "t3_1wqa764",
+    "title": "After months of building, this is almost ready — 250K+ open directories, streams MKV/AVI/FLV directly in the browser, no data collected. Looking for a small alpha group.",
+    "author": "Vintaclectic",
+    "community": "opendirectories",
+    "published_at": "2026-09-25T22:42:54Z",
+    "publisher": "Reddit web composer",
+    "permalink": "https://www.reddit.com/r/opendirectories/comments/1wqa764/after_months_of_building_this_is_almost_ready/",
+    "insights": "https://www.reddit.com/poststats/1wqa764/",
+    "observations": [
+      "An October campaign note recorded approximately 40,000 post views.",
+      "A later public snapshot showed 257 comments. Lifetime clicks and the current comment count are unverified."
+    ],
+    "receipt_id": "c2adbf11-fde9-5efe-9d18-b40b98d03401"
+  }
+}

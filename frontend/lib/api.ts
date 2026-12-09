@@ -176,6 +176,9 @@ export const listSchedules = (upcomingOnly = true) =>
 export const listPendingBroadcasts = () =>
   request<Broadcast[]>("/api/v1/broadcast/pending");
 
+export const getBroadcast = (id: string) =>
+  request<Broadcast>(`/api/v1/broadcast/${encodeURIComponent(id)}`);
+
 export const listBroadcasts = (limit = 50) =>
   request<Broadcast[]>(`/api/v1/broadcast/?limit=${limit}`);
 

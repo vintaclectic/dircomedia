@@ -7,10 +7,7 @@
  * one form that guards Vinta's social accounts) and it must render even when
  * Next.js is down.
  *
- * NO-COLLISION LAW: one centered flex column, explicit gaps, box-sizing:border-box
- * everywhere. The error slot reserves its height permanently (min-height) so
- * revealing a message can never shove the button down or overlap the field.
- * Verified at 320/375/768/1280/1920.
+ * Keep the form self-contained and reserve space for authentication errors.
  */
 function loginPage({ error = "", locked = false, retryAfter = 0 } = {}) {
   const msg = locked
@@ -24,73 +21,52 @@ function loginPage({ error = "", locked = false, retryAfter = 0 } = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>DirCoMedia</title>
+<title>Owner sign in · Dirco Media</title>
 <style>
-  *,*::before,*::after{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{
-    min-height:100svh;
-    display:flex;align-items:center;justify-content:center;
-    padding:clamp(1rem,4vw,3rem);
-    padding-left:max(clamp(1rem,4vw,3rem),env(safe-area-inset-left));
-    padding-right:max(clamp(1rem,4vw,3rem),env(safe-area-inset-right));
-    background:#0b0b0f;color:#e7e7ea;
-    font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  .card{
-    width:100%;max-width:23rem;
-    display:flex;flex-direction:column;gap:1.25rem;
-    background:#121218;border:1px solid #24242e;border-radius:14px;
-    padding:clamp(1.5rem,5vw,2.25rem);
-  }
-  .brand{display:flex;flex-direction:column;gap:.4rem}
-  h1{margin:0;font-size:1.15rem;font-weight:600;letter-spacing:-.01em}
-  .sub{margin:0;font-size:.82rem;color:#8b8b97;line-height:1.45}
-  form{display:flex;flex-direction:column;gap:.75rem}
-  label{font-size:.78rem;color:#a9a9b3;font-weight:500}
-  input{
-    width:100%;
-    /* 16px min prevents iOS Safari from zooming the viewport on focus. */
-    font:400 16px/1.4 system-ui,sans-serif;
-    padding:.7rem .85rem;
-    background:#0b0b0f;color:#e7e7ea;
-    border:1px solid #2c2c38;border-radius:9px;
-    outline:none;transition:border-color .15s;
-  }
-  input:focus{border-color:#5b5bd6}
-  button{
-    width:100%;font:600 15px/1 system-ui,sans-serif;
-    padding:.8rem 1rem;margin-top:.15rem;
-    background:#5b5bd6;color:#fff;
-    border:0;border-radius:9px;cursor:pointer;
-    transition:background .15s;
-  }
-  button:hover{background:#6a6ae0}
-  button:active{background:#4f4fc4}
-  /* Reserved space: the error can appear and disappear without moving anything. */
-  .err{
-    min-height:1.15rem;margin:0;
-    font-size:.8rem;line-height:1.15rem;color:#ff6b6b;
-    overflow-wrap:anywhere;
-  }
-  .foot{margin:0;font-size:.72rem;color:#5c5c68;text-align:center}
-  @media (max-width:360px){ .card{padding:1.25rem} }
+  :root{color-scheme:light;--paper:#f5f3ed;--sheet:#fffdf7;--ink:#26251f;--muted:#65645c;--rule:#c8c4b7;--accent:#a32d17}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+  main{display:grid;grid-template-rows:auto 1fr auto;min-height:100svh;max-width:1400px;margin:auto;padding:clamp(20px,4vw,64px)}
+  header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;border-color:var(--rule);font-size:.83rem;color:var(--muted)}
+  header{border-bottom:1px solid var(--ink);padding-bottom:16px}
+  .wordmark{font-weight:750;letter-spacing:-.06em;color:var(--ink);font-size:1.24rem}
+  .wordmark i{color:var(--accent);font-family:Georgia,serif}
+  section{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);align-items:center;gap:clamp(28px,5vw,88px);padding:clamp(40px,9vh,110px) 0}
+  .masthead{align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--rule);padding-right:24px}
+  .masthead strong{font:normal clamp(4.5rem,10.8vw,10.5rem)/.80 Georgia,serif;letter-spacing:-.085em}
+  .masthead em{font-weight:400;color:var(--accent)}
+  .folios{display:flex;align-items:flex-end;gap:5px;height:26px;margin-top:34px}
+  .folios b{display:block;width:9px;background:var(--ink);height:13px}.folios b:nth-child(2){height:20px}.folios b:last-child{height:26px;background:var(--accent)}
+  .signin{max-width:390px;width:100%;margin:0 auto}
+  h1{font:normal clamp(2.15rem,4vw,3.25rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}
+  p{margin:0}.sub{color:var(--muted);margin-bottom:28px;max-width:36ch}
+  label{display:block;font-weight:650;font-size:.86rem;margin-bottom:6px}
+  input,button{font:inherit;width:100%;border-radius:4px;min-height:48px}
+  input{background:var(--sheet);color:var(--ink);border:1px solid #959286;padding:10px 12px}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  button{border:0;padding:10px 16px;background:var(--accent);color:white;text-align:left;font-weight:650;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+  button:hover{background:#812412}button:disabled{background:#716c63;cursor:default}
+  .err{color:var(--accent);font-size:.85rem;min-height:1.45rem;margin:4px 0}
+  footer{border-top:1px solid var(--rule);padding-top:14px}
+  @media(max-width:700px){section{grid-template-columns:1fr;gap:32px;align-content:center}.masthead{border-right:0}.masthead strong{font-size:clamp(3.5rem,13vw,5.5rem)}.masthead br{display:none}.folios{display:none}.signin{margin:0;max-width:none}.sub{margin-bottom:20px}}
 </style>
 </head><body>
-  <main class="card">
-    <div class="brand">
-      <h1>DirCoMedia</h1>
-      <p class="sub">This dashboard posts to live social accounts. Enter the master password to continue.</p>
-    </div>
-    <form method="POST" action="/__auth/login">
-      <label for="pw">Master password</label>
-      <input id="pw" name="password" type="password" autocomplete="current-password"
-             autofocus required ${locked ? "disabled" : ""} spellcheck="false">
-      <p class="err">${esc(msg)}</p>
-      <button type="submit" ${locked ? "disabled" : ""}>Unlock</button>
-    </form>
-    <p class="foot">Owner access only</p>
+  <main>
+    <header><span class="wordmark">Dirco<i>.</i></span><span>Private workspace</span></header>
+    <section>
+      <div class="masthead" aria-hidden="true"><strong>Dirco<br> <em>Media</em></strong><div class="folios"><b></b><b></b><b></b></div></div>
+      <div class="signin"><h1>Owner sign in</h1>
+        <p class="sub">Unlock the publishing desk to review campaigns and manage connected accounts.</p>
+        <form method="POST" action="/__auth/login">
+          <label for="pw">Master password</label>
+          <input id="pw" name="password" type="password" autocomplete="current-password" aria-describedby="login-error" autofocus required ${locked ? "disabled" : ""} spellcheck="false">
+          <p class="err" id="login-error" role="status">${esc(msg)}</p>
+          <button type="submit" ${locked ? "disabled" : ""}>Unlock workspace <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+    </section>
+    <footer><span>Dirco Media</span><span>Owner access only</span></footer>
   </main>
 </body></html>`;
 }

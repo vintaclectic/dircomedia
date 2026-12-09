@@ -1,128 +1,69 @@
 "use client";
 
+import Link from "next/link";
 import useSWR from "swr";
 import { listSchedules } from "@/lib/api";
-import { format, isPast } from "date-fns";
 import { PanelError } from "@/components/ui/PanelError";
 import type { Schedule } from "@/lib/types";
+import desk from "../editorial-views.module.css";
 
-const mono9: React.CSSProperties = { fontFamily: "var(--font-mono), monospace", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#36363f" };
+const categories = ["Upcoming", "Overdue", "Posted"] as const;
+type Category = (typeof categories)[number];
 
-function Row({ s }: { s: Schedule }) {
-  const past = isPast(new Date(s.scheduled_at));
-  const accent = s.is_posted ? "#00DD88" : past ? "#FF3B47" : "#3D8BFF";
+function dateOf(value: string) {
+  // The backend serves UTC SQLite timestamps with or without an explicit offset.
+  return new Date(/(Z|[+-]\d\d:\d\d)$/i.test(value) ? value : value + "Z");
+}
+
+function ScheduleRow({ entry, status }: { entry: Schedule; status: Category }) {
+  const date = dateOf(entry.scheduled_at);
+  const valid = Number.isFinite(date.getTime());
   return (
-    <div style={{
-      background: "#0b0b14", border: "1px solid rgba(255,255,255,0.08)",
-      borderRadius: 12, padding: "16px 20px",
-      display: "flex", alignItems: "center", gap: 16,
-      boxShadow: `inset 3px 0 0 0 ${accent}`,
-    }}>
-      <div style={{ flexShrink: 0 }}>
-        <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 28, lineHeight: 0.9, color: "#f5f5f7", letterSpacing: "0.04em" }}>
-          {format(new Date(s.scheduled_at), "dd")}
-        </div>
-        <div style={{ ...mono9, marginTop: 4 }}>{format(new Date(s.scheduled_at), "MMM")}</div>
+    <li>
+      <time className={desk.day} dateTime={valid ? date.toISOString() : undefined}>
+        <strong>{valid ? date.getUTCDate() : "—"}</strong>
+        <small>{valid ? date.toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" }) : "Unknown date"}</small>
+      </time>
+      <div>
+        <div className={desk.time}>{valid ? date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) : "Time unavailable"}
+          {entry.platforms.length > 0 && <> · {entry.platforms.map(p => p === "twitter" ? "X" : p).join(", ")}</>}</div>
+        <div className={desk.id}>Content {entry.content_id}</div>
       </div>
-      <div style={{ width: 1, height: 36, background: "rgba(255,255,255,0.07)", flexShrink: 0 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "#f5f5f7", marginBottom: 3, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {s.content_id}
-        </div>
-        <div style={{ ...mono9 }}>{format(new Date(s.scheduled_at), "HH:mm")} · {s.platforms.join(", ")}</div>
-      </div>
-      <div style={{
-        display: "inline-flex", alignItems: "center", gap: 6,
-        padding: "4px 10px", borderRadius: 6,
-        background: `${accent}18`, border: `1px solid ${accent}44`,
-      }}>
-        <div style={{ width: 5, height: 5, borderRadius: "50%", background: accent, boxShadow: `0 0 5px ${accent}` }} />
-        <span style={{ ...mono9, color: accent }}>{s.is_posted ? "Posted" : past ? "Missed" : "Upcoming"}</span>
-      </div>
-    </div>
+      <span className={desk.status} data-state={status}>{status}</span>
+    </li>
   );
 }
 
 export default function SchedulePage() {
-  // upcoming_only=false → everything; derive the three buckets locally.
-  const { data: all, error, mutate } = useSWR("schedules-all", () => listSchedules(false));
-  // A dead API must not read as "CLEAR QUEUE" (H3442HM).
-  const broken = !!error && !all;
-
-  const posted   = all?.filter(s => s.is_posted) ?? [];
-  const upcoming = all?.filter(s => !s.is_posted && !isPast(new Date(s.scheduled_at))) ?? [];
-  const missed   = all?.filter(s => !s.is_posted && isPast(new Date(s.scheduled_at))) ?? [];
-
+  const { data, error, mutate } = useSWR("schedules-all", () => listSchedules(false), { refreshInterval: 60_000 });
+  const groups: Record<Category, Schedule[]> = { Upcoming: [], Overdue: [], Posted: [] };
+  const now = Date.now();
+  for (const item of data ?? []) {
+    const status = item.is_posted ? "Posted" : dateOf(item.scheduled_at).getTime() < now ? "Overdue" : "Upcoming";
+    groups[status].push(item);
+  }
+  groups.Posted.reverse();
   return (
-    <div style={{ minHeight: "100vh" }}>
-
-      {/* Header */}
-      <div style={{
-        position: "sticky", top: 0, zIndex: 20,
-        background: "rgba(2,2,5,0.88)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
-        padding: "18px 32px",
-        display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16,
-      }}>
-        <div>
-          <div style={{ ...mono9, marginBottom: 5 }}>Queue</div>
-          <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 40, lineHeight: 0.9, color: "#f5f5f7", letterSpacing: "0.04em" }}>SCHEDULE</div>
-        </div>
-        <div style={{ display: "flex", gap: 20 }}>
-          {[
-            { label: "Upcoming", value: upcoming.length, color: "#3D8BFF" },
-            { label: "Posted",   value: posted?.length ?? 0, color: "#00DD88" },
-            { label: "Missed",   value: missed.length, color: "#FF3B47" },
-          ].map(({ label, value, color }) => (
-            <div key={label} style={{ textAlign: "right" }}>
-              <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 28, lineHeight: 0.9, color, letterSpacing: "0.04em" }}>{broken ? "—" : value}</div>
-              <div style={{ ...mono9, marginTop: 3 }}>{label}</div>
-            </div>
-          ))}
-        </div>
+    <div className="desk-page">
+      <header className={`desk-pagehead ${desk.pageHead}`}>
+        <div><h1 className="desk-title">Publishing schedule</h1>
+          <p className="desk-subtitle">Scheduled content and its posting status.</p></div>
+        <Link href="/content" className="desk-button">Content library</Link>
+      </header>
+      <div className={desk.toolbar}>
+        <dl className={desk.counts}>{categories.map(c => <div key={c}><dt>{c}</dt><dd>{data ? groups[c].length : "—"}</dd></div>)}</dl>
+        <span className={desk.meta}>Times in UTC</span>
       </div>
-
-      <div style={{ padding: "32px 32px", maxWidth: 900, margin: "0 auto" }}>
-        {broken ? (
-          <PanelError error={error} onRetry={() => mutate()} />
-        ) : !all ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[0,1,2,3].map(i => <div key={i} className="shimmer" style={{ height: 72, borderRadius: 12 }} />)}
-          </div>
-        ) : all.length === 0 ? (
-          <div style={{ background: "#0b0b14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "72px 32px", textAlign: "center" }}>
-            <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 44, color: "#f5f5f7", letterSpacing: "0.04em", marginBottom: 10 }}>CLEAR QUEUE</div>
-            <div style={{ fontSize: 13, color: "#56565f", lineHeight: 1.6 }}>No scheduled posts. Generate content and schedule it.</div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            {upcoming.length > 0 && (
-              <div>
-                <div style={{ ...mono9, marginBottom: 12 }}>Upcoming · {upcoming.length}</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {upcoming.map(s => <Row key={s.id} s={s} />)}
-                </div>
-              </div>
-            )}
-            {missed.length > 0 && (
-              <div>
-                <div style={{ ...mono9, marginBottom: 12 }}>Missed · {missed.length}</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {missed.map(s => <Row key={s.id} s={s} />)}
-                </div>
-              </div>
-            )}
-            {(posted?.length ?? 0) > 0 && (
-              <div>
-                <div style={{ ...mono9, marginBottom: 12 }}>Posted · {posted!.length}</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {posted!.map(s => <Row key={s.id} s={s} />)}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      {error && <PanelError error={error} onRetry={mutate} />}
+      {!data && !error && <p className={desk.state} role="status">Loading schedule…</p>}
+      {data?.length === 0 && <section className="desk-empty"><h2>No scheduled content</h2>
+        <p>The content scheduler has no entries. External campaign timers do not appear in this queue.</p></section>}
+      {data && categories.map(status => groups[status].length > 0 && (
+        <section className={desk.section} key={status}>
+          <div className={desk.sectionHead}><h2 className="desk-section-title">{status}</h2></div>
+          <ul className={desk.agenda}>{groups[status].map(entry => <ScheduleRow key={entry.id} entry={entry} status={status} />)}</ul>
+        </section>
+      ))}
     </div>
   );
 }

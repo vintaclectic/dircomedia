@@ -1,0 +1,76 @@
+{
+  "reviewed_at": "2026-11-27T04:33:23Z",
+  "observations": [
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2e95i/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "positive",
+      "angle": "browser_playback",
+      "public_net_score": 27,
+      "note": "A reader identified a home-server use for streaming a URL."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2qdx6/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "positive",
+      "angle": "media_servers",
+      "public_net_score": 3,
+      "note": "A reader asked how it would work with Plex."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc3rpdf/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "positive",
+      "angle": "media_servers",
+      "public_net_score": 2,
+      "note": "A reader expressed interest in Jellyfin interoperability and inspecting the source."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2k8s9/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "positive",
+      "angle": "browser_playback",
+      "public_net_score": 2,
+      "note": "A reader wanted to try the product and assess performance."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2w4gf/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "positive",
+      "angle": "alpha_interest",
+      "public_net_score": 2,
+      "note": "A reader expressed enthusiasm about trying the product."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc4yyss/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "critical",
+      "angle": "host_impact",
+      "public_net_score": 34,
+      "note": "A reader questioned whether publicity would lead directory operators to take sites offline."
+    },
+    {
+      "source": "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pdsu42u/",
+      "campaign": "https://www.reddit.com/r/opendirectories/comments/1wqa764/",
+      "author_role": "reader",
+      "stance": "critical",
+      "angle": "transparency",
+      "public_net_score": 8,
+      "note": "A reader questioned caching disclosures, search quality, and monetization."
+    }
+  ],
+  "next_test": {
+    "angle": "browser_playback",
+    "evidence": [
+      "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2e95i/",
+      "https://www.reddit.com/r/opendirectories/comments/1wqa764/comment/pc2k8s9/"
+    ],
+    "reason": "Test a browser-playback question using a public fixture and optional format/browser details. Readers identified a home-server use and volunteered to assess performance. This is a test hypothesis."
+  }
+}

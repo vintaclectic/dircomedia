@@ -50,10 +50,10 @@ export function CopyField({
       <label
         style={{
           fontFamily: "var(--font-mono), monospace",
-          fontSize: 9,
-          letterSpacing: "0.22em",
+          fontSize: 12,
+          letterSpacing: "0.06em",
           textTransform: "uppercase",
-          color: "#56565f",
+          color: "var(--muted)",
         }}
       >
         {label}
@@ -66,7 +66,7 @@ export function CopyField({
           padding: 8,
           borderRadius: 10,
           background: "rgba(7,7,14,0.7)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          border: "1px solid rgba(43,39,30,0.08)",
           minWidth: 0,
         }}
       >
@@ -78,7 +78,7 @@ export function CopyField({
             alignItems: "center",
             fontFamily: "var(--font-mono), monospace",
             fontSize: 11.5,
-            color: "#c8c8d2",
+            color: "var(--secondary)",
             lineHeight: 1.5,
             overflowWrap: "anywhere",
             wordBreak: "break-all",
@@ -99,9 +99,9 @@ export function CopyField({
             gap: 6,
             padding: "0 12px",
             borderRadius: 8,
-            border: `1px solid ${copied ? "rgba(0,221,136,0.4)" : "rgba(255,255,255,0.1)"}`,
-            background: copied ? "rgba(0,221,136,0.12)" : "rgba(255,255,255,0.04)",
-            color: copied ? "#00DD88" : "#8a8a98",
+            border: `1px solid ${copied ? "rgba(0,221,136,0.4)" : "rgba(43,39,30,0.1)"}`,
+            background: copied ? "rgba(0,221,136,0.12)" : "rgba(43,39,30,0.04)",
+            color: copied ? "#246247" : "var(--muted)",
             fontSize: 11.5,
             fontWeight: 500,
             cursor: "pointer",
@@ -113,7 +113,7 @@ export function CopyField({
         </button>
       </div>
       {hint && (
-        <p style={{ margin: 0, fontSize: 11.5, color: "#56565f", lineHeight: 1.5, overflowWrap: "anywhere" }}>
+        <p style={{ margin: 0, fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5, overflowWrap: "anywhere" }}>
           {hint}
         </p>
       )}
@@ -140,10 +140,10 @@ export function SecretInput({
       <label
         style={{
           fontFamily: "var(--font-mono), monospace",
-          fontSize: 9,
-          letterSpacing: "0.22em",
+          fontSize: 12,
+          letterSpacing: "0.06em",
           textTransform: "uppercase",
-          color: "#56565f",
+          color: "var(--muted)",
         }}
       >
         {label}
@@ -175,9 +175,9 @@ export function SecretInput({
             minWidth: 44,
             minHeight: 44,
             borderRadius: 10,
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "rgba(255,255,255,0.04)",
-            color: "#8a8a98",
+            border: "1px solid rgba(43,39,30,0.1)",
+            background: "rgba(43,39,30,0.04)",
+            color: "var(--muted)",
             fontSize: 11,
             fontFamily: "var(--font-mono), monospace",
             letterSpacing: "0.1em",
@@ -188,7 +188,7 @@ export function SecretInput({
         </button>
       </div>
       {hint && (
-        <p style={{ margin: 0, fontSize: 11.5, color: "#56565f", lineHeight: 1.5, overflowWrap: "anywhere" }}>
+        <p style={{ margin: 0, fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5, overflowWrap: "anywhere" }}>
           {hint}
         </p>
       )}

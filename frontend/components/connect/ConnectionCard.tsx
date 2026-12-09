@@ -24,7 +24,7 @@ import { PLATFORM_META, STATUS_META, formatExpiry } from "./platformMeta";
 
 const mono: React.CSSProperties = {
   fontFamily: "var(--font-mono), monospace",
-  letterSpacing: "0.18em",
+  letterSpacing: "0.06em",
   textTransform: "uppercase",
 };
 
@@ -42,7 +42,7 @@ export function StatusPill({ status }: { status: PlatformConnection["status"] })
         background: `${s.color}18`,
         border: `1px solid ${s.color}44`,
         color: s.color,
-        fontSize: 9.5,
+        fontSize: 12,
         flexShrink: 0,
         whiteSpace: "nowrap",
         ...mono,
@@ -112,7 +112,7 @@ export function ExpiryCountdown({ conn }: { conn: PlatformConnection }) {
   }, [conn.expires_at]);
 
   return (
-    <span style={{ fontSize: 11.5, color: "#8a8a98", letterSpacing: "-0.01em" }}>
+    <span style={{ fontSize: 11.5, color: "var(--muted)", letterSpacing: "-0.01em" }}>
       {formatExpiry(conn.expires_at, conn.status)}
     </span>
   );
@@ -142,8 +142,8 @@ export function ConnectionCard({
         gap: 14,
         padding: 16,
         borderRadius: 14,
-        background: "rgba(255,255,255,0.035)",
-        border: "1px solid rgba(255,255,255,0.09)",
+        background: "rgba(43,39,30,0.035)",
+        border: "1px solid rgba(43,39,30,0.09)",
         boxShadow: `inset 3px 0 0 0 ${s.color}`,
         // The card owns its width and never exceeds it. minWidth:0 lets it
         // shrink inside a grid track instead of forcing horizontal scroll.
@@ -162,7 +162,7 @@ export function ConnectionCard({
             style={{
               fontSize: 15,
               fontWeight: 600,
-              color: "#f5f5f7",
+              color: "var(--ink)",
               letterSpacing: "-0.015em",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -174,7 +174,7 @@ export function ConnectionCard({
           <div
             style={{
               fontSize: 11.5,
-              color: conn.account_name ? "#8a8a98" : "#56565f",
+              color: "var(--muted)",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -191,22 +191,22 @@ export function ConnectionCard({
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
         <ExpiryCountdown conn={conn} />
         {!conn.app_configured && conn.status === "disconnected" && (
-          <span style={{ fontSize: 9, color: "#FFB020", ...mono }}>Setup needed</span>
+          <span style={{ fontSize: 12, color: "#80500b", ...mono }}>Setup needed</span>
         )}
         {conn.mode === "manual" && (
-          <span style={{ fontSize: 9, color: "#56565f", ...mono }}>Guided setup</span>
+          <span style={{ fontSize: 12, color: "var(--muted)", ...mono }}>Guided setup</span>
         )}
       </div>
 
       {/* ── Row 3: error, if any. Grows downward, never sideways. ── */}
-      {conn.last_error && (
+      {(conn.authorization_hold || conn.last_error) && (
         <div
           style={{
             padding: "9px 11px",
             borderRadius: 9,
             background: "rgba(255,59,71,0.07)",
             border: "1px solid rgba(255,59,71,0.24)",
-            color: "#FF8A92",
+            color: "#9c2e23",
             fontSize: 11.5,
             lineHeight: 1.5,
             overflowWrap: "anywhere",
@@ -218,7 +218,7 @@ export function ConnectionCard({
             minWidth: 0,
           }}
         >
-          {conn.last_error}
+          {conn.authorization_hold || conn.last_error}
         </div>
       )}
 
@@ -269,7 +269,7 @@ export function SecondaryButton({
   tone?: "neutral" | "danger";
   grow?: boolean;
 }) {
-  const color = tone === "danger" ? "#FF3B47" : "#8a8a98";
+  const color = tone === "danger" ? "#9c2e23" : "var(--muted)";
   return (
     <button
       onClick={onClick}
@@ -280,7 +280,7 @@ export function SecondaryButton({
         minHeight: 44,
         padding: "0 14px",
         borderRadius: 10,
-        border: `1px solid ${tone === "danger" ? "rgba(255,59,71,0.3)" : "rgba(255,255,255,0.1)"}`,
+        border: `1px solid ${tone === "danger" ? "rgba(255,59,71,0.3)" : "rgba(43,39,30,0.1)"}`,
         background: "transparent",
         color,
         fontSize: 12.5,
@@ -309,7 +309,7 @@ export function DocsLink({ href, label }: { href: string; label: string }) {
         alignItems: "center",
         gap: 6,
         minHeight: 44,
-        color: "#3D8BFF",
+        color: "#285285",
         fontSize: 12.5,
         letterSpacing: "-0.01em",
         overflowWrap: "anywhere",

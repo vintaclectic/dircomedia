@@ -5,4 +5,4 @@
 # `python3 -m uvicorn` from a shell wrapper sidesteps interpreter guessing entirely.
 set -euo pipefail
 cd /home/vinta/dircomedia/backend
-exec python3 -m uvicorn app.main:app --host 127.0.0.1 --port "${API_PORT:-8000}"
+exec /home/vinta/dircomedia/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port "${API_PORT:-8000}"

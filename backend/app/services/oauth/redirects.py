@@ -108,7 +108,10 @@ def canonical_redirect_uri(platform: str, request=None, app=None) -> str:
     developer app, the string sent on authorize, and the string sent on token
     exchange. One function, one answer, no drift.
     """
+    from app.config import settings
     base = redirect_base(request)
+    if platform == "reddit" and settings.reddit_callback_origin:
+        base = settings.reddit_callback_origin.rstrip("/")
     path = callback_path_template(app).replace("{platform}", platform)
     return f"{base}{path}"
 

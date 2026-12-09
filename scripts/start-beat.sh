@@ -34,6 +34,6 @@ for _p in $(ps -eo pid=,ppid=,args= | awk '$2==1 && /celery -A app.workers.celer
 done
 exec 7>/home/vinta/dircomedia/backend/.celery-beat.lock
 flock -w 15 7 || { echo "another celery beat holds the lock — refusing to start a duplicate" >&2; exit 1; }
-exec python3 -m celery -A app.workers.celery_app beat \
+exec /home/vinta/dircomedia/backend/.venv/bin/python -m celery -A app.workers.celery_app beat \
   --loglevel=info \
   --schedule=/home/vinta/dircomedia/backend/celerybeat-schedule

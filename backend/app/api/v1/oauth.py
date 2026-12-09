@@ -55,6 +55,11 @@ public_router = APIRouter()
 # The path now comes from the live route table via oauth.redirects, so the value
 # shown in the UI, used by the script, and sent on token exchange cannot diverge
 # from what the app actually serves.
+def _reddit_approval_pending(platform: str) -> bool:
+    from app.config import settings
+    return platform == "reddit" and not settings.reddit_commercial_api_approved
+
+
 def _redirect_uri(request: Request, platform: str) -> str:
     return canonical_redirect_uri(platform, request=request)
 
@@ -80,6 +85,7 @@ class PlatformStatusOut(BaseModel):
     # (see services/oauth/redirects.py). The UI renders this as a loud warning:
     # a silent redirect-URI mismatch is what cost hours on 2026-09-25.
     config_warning: Optional[str] = None
+    authorization_hold: Optional[str] = None
 
 
 EXPIRING_WINDOW_DAYS = 3
@@ -131,6 +137,7 @@ async def connection_status(request: Request, db: AsyncSession = Depends(get_db)
             redirect_uri=_redirect_uri(request, key),
             developer_portal=p.developer_portal,
             docs_url=p.docs_url,
+            authorization_hold="Written commercial API approval from Reddit is pending." if _reddit_approval_pending(key) else None,
             config_warning=mount_problem or redirect_uri_drift(key, request=request),
         ))
     return out
@@ -157,6 +164,8 @@ class StartOut(BaseModel):
 async def oauth_start(platform: str, request: Request, db: AsyncSession = Depends(get_db)):
     if platform not in PROVIDERS:
         raise HTTPException(404, f"Unknown platform '{platform}'.")
+    if _reddit_approval_pending(platform):
+        raise HTTPException(403, "Reddit commercial API approval is pending.")
     # FAIL LOUDLY, not silently: if the callback route isn't mounted exactly once,
     # the redirect URI is not well-defined and the provider will reject the
     # exchange with an error that reads like bad credentials. Refuse up front.
@@ -199,8 +208,9 @@ def _popup_close_page(ok: bool, platform: str, message: str) -> HTMLResponse:
     the owner-authenticated API to learn the new state. The popup carries a
     verdict, not a secret.
     """
+    import html as html_utils
     import json
-    payload = json.dumps({"source": "dircomedia-oauth", "ok": ok, "platform": platform, "message": message})
+    payload = json.dumps({"source": "dircomedia-oauth", "ok": ok, "platform": platform, "message": message}).replace("<", "\\u003c")
     color = "#00DD88" if ok else "#FF3B47"
     title = "Connected" if ok else "Connection failed"
     html = f"""<!doctype html>
@@ -215,11 +225,11 @@ background:#020205;color:#f5f5f7;font-family:system-ui,-apple-system,sans-serif;
       justify-content:center;font-size:22px;color:{color};">{"&#10003;" if ok else "!"}</div>
     <h1 style="font-size:19px;margin:0 0 10px;letter-spacing:-0.02em;">{title}</h1>
     <p style="font-size:13.5px;line-height:1.55;color:#8a8a98;margin:0 0 20px;
-      word-break:break-word;">{message}</p>
+      word-break:break-word;">{html_utils.escape(message)}</p>
     <p style="font-size:11px;color:#56565f;margin:0;">You can close this window.</p>
   </div>
   <script>
-    try {{ if (window.opener) window.opener.postMessage({payload}, "*"); }} catch (e) {{}}
+    try {{ if (window.opener) window.opener.postMessage({payload}, window.location.origin); }} catch (e) {{}}
     setTimeout(function () {{ try {{ window.close(); }} catch (e) {{}} }}, {1200 if ok else 4000});
   </script>
 </body></html>"""
@@ -245,6 +255,8 @@ async def oauth_callback(
         return _popup_close_page(False, platform, f"Unknown platform '{platform}'.")
     p = get_provider(platform)
 
+    if _reddit_approval_pending(platform):
+        return _popup_close_page(False, platform, "Reddit commercial API approval is pending.")
     if error:
         return _popup_close_page(
             False, platform,
@@ -362,6 +374,8 @@ async def save_manual_token(platform: str, body: ManualTokenIn, db: AsyncSession
     reports success is worse than one that rejects it — the failure would surface
     days later as a silently missed post.
     """
+    if _reddit_approval_pending(platform):
+        raise HTTPException(403, "Reddit commercial API approval is pending.")
     if platform not in PROVIDERS:
         raise HTTPException(404, f"Unknown platform '{platform}'.")
     if not crypto_available():
@@ -403,6 +417,8 @@ async def save_manual_token(platform: str, body: ManualTokenIn, db: AsyncSession
 @router.post("/{platform}/test")
 async def test_connection(platform: str, db: AsyncSession = Depends(get_db)):
     """Live proof-of-life for one platform. Powers 'Test Connection'."""
+    if _reddit_approval_pending(platform):
+        return {"ok": False, "platform": platform, "error": "Reddit commercial API approval is pending."}
     if platform not in PROVIDERS:
         raise HTTPException(404, f"Unknown platform '{platform}'.")
     p = get_provider(platform)

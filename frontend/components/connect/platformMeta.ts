@@ -30,7 +30,7 @@ export interface PlatformMeta {
 export const PLATFORM_META: Record<ConnectPlatform, PlatformMeta> = {
   twitter: {
     label: "X",
-    color: "#FFFFFF",
+    color: "#26251f",
     glyph: "X",
     blurb: "Highest-velocity rail. Post, reply, and thread from DirCoMedia.",
     steps: [
@@ -58,17 +58,19 @@ export const PLATFORM_META: Record<ConnectPlatform, PlatformMeta> = {
     label: "Reddit",
     color: "#FF4500",
     glyph: "R",
-    blurb: "Community rail. Post to your own subs freely; external subs stay approval-only.",
+    blurb: "Prepare individual Reddit submissions and review their community rules before release.",
     steps: [
       {
-        title: "Open Reddit app preferences",
-        detail: "Scroll to the bottom and choose 'create another app…'.",
-        link: "https://www.reddit.com/prefs/apps",
-        linkLabel: "reddit.com/prefs/apps",
+        title: "Confirm commercial access",
+        detail: "Use your existing application or case to obtain written permission for this publishing workflow.",
+        link: "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy",
+        linkLabel: "Reddit developer policy",
       },
       {
-        title: "Create a WEB app (not a script)",
-        detail: "Name it DirCoMedia and pick type 'web app'. A script app cannot complete this OAuth flow — if you already made one, create a web app alongside it.",
+        title: "Open the approved web app",
+        detail: "Use the existing authorized web application in your developer account.",
+        link: "https://www.reddit.com/prefs/apps",
+        linkLabel: "Reddit app preferences",
       },
       {
         title: "Register the redirect URI",
@@ -164,7 +166,7 @@ export const PLATFORM_META: Record<ConnectPlatform, PlatformMeta> = {
   },
   tiktok: {
     label: "TikTok",
-    color: "#25F4EE",
+    color: "#146c68",
     glyph: "T",
     blurb: "Short-form video. Direct Post needs TikTok's app audit; drafts work before that.",
     steps: [
@@ -201,10 +203,10 @@ export const STATUS_META: Record<
   ConnectionStatus,
   { label: string; color: string; cta: string; short: string }
 > = {
-  connected:       { label: "Connected",    color: "#00DD88", cta: "Manage",    short: "OK" },
-  expiring:        { label: "Expiring soon", color: "#FFB020", cta: "Refresh",   short: "SOON" },
-  expired:         { label: "Expired",      color: "#FF3B47", cta: "Reconnect", short: "DEAD" },
-  needs_reconnect: { label: "Action needed", color: "#FF3B47", cta: "Reconnect", short: "FIX" },
+  connected:       { label: "Connected",    color: "#246247", cta: "Manage",    short: "OK" },
+  expiring:        { label: "Expiring soon", color: "#80500b", cta: "Refresh",   short: "SOON" },
+  expired:         { label: "Expired",      color: "#9c2e23", cta: "Reconnect", short: "DEAD" },
+  needs_reconnect: { label: "Action needed", color: "#9c2e23", cta: "Reconnect", short: "FIX" },
   disconnected:    { label: "Not connected", color: "#56565f", cta: "Connect",   short: "—" },
 };
 

@@ -1,3 +1,4 @@
+import re
 import time
 
 import httpx
@@ -5,18 +6,7 @@ from app.config import settings
 
 
 class RedditClient:
-    """Reddit poster.
-
-    Auth priority (Vinta directive 2026-07-18 — 'no password ever'):
-      1. refresh_token  → grant_type=refresh_token  (3-legged OAuth; works for
-         Google-login accounts that have NO password). Mint the refresh token
-         once via scripts/reddit_oauth.py, store as REDDIT_REFRESH_TOKEN.
-      2. password        → grant_type=password       (legacy fallback only; needs
-         a real Reddit password, which Google-OAuth accounts do not have).
-
-    Access tokens are cached with their expiry so we refresh only when needed
-    instead of on every post.
-    """
+    """Reddit publisher using a connected wizard grant or configured environment credentials."""
 
     BASE_URL = "https://oauth.reddit.com"
     AUTH_URL = "https://www.reddit.com/api/v1/access_token"
@@ -29,8 +19,42 @@ class RedditClient:
         self.refresh_token = settings.reddit_refresh_token
         self.user_agent = settings.reddit_user_agent
         self.reddit_redirect_uri_hint = settings.reddit_redirect_uri
+        self.credential_source = "env"
         self._access_token: str = ""
         self._token_expiry: float = 0.0  # epoch seconds; 0 = none
+
+    @property
+    def configured(self) -> bool:
+        has_grant = self.refresh_token or (self.username and self.password)
+        return bool(self._access_token or (self.client_id and self.client_secret and has_grant))
+
+    @staticmethod
+    def require_publishing_approval() -> None:
+        if not settings.reddit_commercial_api_approved:
+            raise RuntimeError("Reddit commercial API publishing is awaiting documented approval.")
+
+    @classmethod
+    async def from_vault(cls) -> "RedditClient":
+        """Use the connected Reddit account when it has a usable grant."""
+        from app.database import AsyncSessionLocal
+        from app.services.oauth import store
+
+        client = cls()
+        async with AsyncSessionLocal() as db:
+            row = await store.get_credential(db, "reddit")
+            if row is None or row.needs_reconnect:
+                return client
+            access = await store.get_access_token(db, "reddit")
+            refresh = await store.get_refresh_token(db, "reddit")
+            if access or refresh:
+                client.credential_source = "oauth_wizard"
+                # Never renew the wizard's identity with a different account's
+                # .env grant. Rebuild from the vault for each dispatch.
+                client.username = client.password = ""
+                client.refresh_token = refresh or ""
+                client._access_token = access or ""
+                client._token_expiry = row.expires_at if row.expires_at is not None else float("inf")
+        return client
 
     def _auth_data(self) -> dict:
         """Choose the OAuth grant based on what's configured. Refresh-token
@@ -50,61 +74,22 @@ class RedditClient:
 
     async def _get_access_token(self) -> str:
         # Reuse the cached token until ~60s before it expires.
-        if self._access_token and time.time() < (self._token_expiry - 60):
+        margin = 60 if self.refresh_token else 0
+        if self._access_token and time.time() < (self._token_expiry - margin):
             return self._access_token
+        grant = self._auth_data()
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.post(
                 self.AUTH_URL,
                 auth=(self.client_id, self.client_secret),
-                data=self._auth_data(),
+                data=grant,
                 headers={"User-Agent": self.user_agent},
             )
             if response.status_code == 401:
-                # Verified 2026-08-06: this account's app returns 401 for EVERY
-                # grant type, including client_credentials — which needs no user
-                # and no password. That isolates the fault to the app
-                # credentials themselves, not 2FA and not the password.
-                #
-                # CORRECTION (2026-08-07, third pass): the previous message said
-                # Reddit was "permanently closed." That overstated it and was
-                # wrong in the way that matters. Two separate things had been
-                # collapsed into one:
-                #
-                #   1. The PROGRAMMATIC API. Reddit ended self-service access in
-                #      Nov 2025. prefs/apps still hands out an id/secret in ~5
-                #      min, but registration is no longer access — new creds must
-                #      clear a manual "Responsible Builder" review (no SLA, small
-                #      projects often rejected). Gated and slow: NOT closed.
-                #      There is a real application path, and an approved app gets
-                #      a genuine free tier (100 QPM, non-commercial).
-                #
-                #   2. Reddit as a DISTRIBUTION CHANNEL. Never restricted at all.
-                #      The Responsible Builder Policy governs API tokens, not
-                #      people. Posting to subreddits from Vinta's own account in
-                #      a browser needs no app, no token, and no approval, and is
-                #      the highest-traffic rail available to this funnel today.
-                #
-                # So: this 401 blocks AUTOMATED posting only. It does not block
-                # reaching Reddit. Never again report "Reddit is closed to us."
                 raise RuntimeError(
-                    "Reddit rejected the app credentials (401 on every grant, "
-                    "including client_credentials, which needs no user and no "
-                    "password). REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET are "
-                    "invalid, revoked, or belong to a deleted app — this is NOT "
-                    "a 2FA or password problem, and NO code change fixes it.\n"
-                    "SCOPE OF THIS FAILURE: it blocks AUTOMATED posting only. "
-                    "Reddit is NOT closed to us. Posting manually from your own "
-                    "account requires no API, no app, and no approval — that "
-                    "rail is open right now and is the fastest one available.\n"
-                    "TO RESTORE AUTOMATION: Reddit ended self-service API keys "
-                    "under its Nov-2025 Responsible Builder policy, so "
-                    "registering at prefs/apps yields an id/secret instantly "
-                    "but grants nothing until it clears manual review. That "
-                    "review is gated and has no SLA (days to weeks, small "
-                    "projects are often rejected), so treat it as a background "
-                    "bet, never a dependency for anything time-sensitive.\n"
-                    "Do not retry this call in a loop; it will keep returning "
-                    "401 until an approved app exists."
+                    f"Reddit OAuth returned HTTP 401 for the {grant['grant_type']} grant "
+                    f"using {self.credential_source} credentials. Verify the connected app and "
+                    "authorization before retrying."
                 )
             response.raise_for_status()
             body = response.json()
@@ -129,8 +114,10 @@ class RedditClient:
         flair_id: str = None,
     ) -> dict:
         """Submit a text or link post to a subreddit."""
+        self.require_publishing_approval()
         headers = await self._headers()
         payload = {
+            "api_type": "json",
             "sr": subreddit,
             "title": title,
             "kind": "link" if url else "self",
@@ -152,11 +139,24 @@ class RedditClient:
                 data=payload,
             )
             response.raise_for_status()
-            data = response.json()
-            return {
-                "post_id": data.get("json", {}).get("data", {}).get("id"),
-                "url": data.get("json", {}).get("data", {}).get("url"),
-            }
+            result = response.json()
+            envelope = result.get("json") if isinstance(result, dict) else None
+            if not isinstance(envelope, dict):
+                raise RuntimeError("Reddit submission unconfirmed: missing JSON receipt. Reconcile before retrying.")
+            if envelope.get("errors"):
+                # Provider messages may echo submitted text. Report only the
+                # error identifiers, e.g. RATELIMIT or SUBREDDIT_NOEXIST.
+                codes = [
+                    item[0] for item in envelope["errors"]
+                    if isinstance(item, list) and item and isinstance(item[0], str)
+                    and re.fullmatch(r"[A-Z0-9_]{1,80}", item[0])
+                ]
+                raise RuntimeError("Reddit rejected the submission: " + (", ".join(codes) or "API error"))
+            receipt = envelope.get("data")
+            post_id = receipt.get("id") if isinstance(receipt, dict) else None
+            if not isinstance(post_id, str) or not re.fullmatch(r"[a-z0-9]+", post_id):
+                raise RuntimeError("Reddit submission unconfirmed: missing post ID. Reconcile before retrying.")
+            return {"post_id": post_id, "url": receipt.get("url") or f"https://redd.it/{post_id}"}
 
     async def submit_video(self, subreddit: str, title: str, video_url: str) -> dict:
         return await self.submit_post(subreddit=subreddit, title=title, url=video_url)

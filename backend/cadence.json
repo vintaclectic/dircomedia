@@ -2,13 +2,15 @@
   "min_gap_hours": 1,
   "phase": "gather (hourly \u2014 building signal)",
   "best_hours_utc": [
-    1,
-    2
+    6,
+    13,
+    0,
+    14
   ],
   "best_angles": [
     "other"
   ],
-  "total_posts": 2,
-  "total_signal": 27.3,
-  "updated": 1789927505
+  "total_posts": 4,
+  "total_signal": 33.79,
+  "updated": 1794978302
 }

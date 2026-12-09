@@ -18,7 +18,6 @@ class DistributionScheduler:
         self.twitter = TwitterClient()
         self.tiktok = TikTokClient()
         self.instagram = InstagramClient()
-        self.reddit = RedditClient()
         self.discord = DiscordClient()
         self.telegram = TelegramClient()
         self.youtube = YouTubeClient()
@@ -59,8 +58,11 @@ class DistributionScheduler:
                 elif platform == "instagram":
                     results["instagram"] = await self._post_instagram(body, media_url, content_type)
                 elif platform == "reddit":
+                    if subreddits:
+                        RedditClient.require_publishing_approval()
+                        self.reddit = await RedditClient.from_vault()
                     results["reddit"] = await self._post_reddit(
-                        body, media_url, project_slug, subreddits or []
+                        body, media_url, project_slug, subreddits or [], title=title
                     )
                 elif platform == "discord":
                     results["discord"] = await self.discord.post_message(
@@ -144,7 +146,8 @@ class DistributionScheduler:
         return await self.instagram.post_image(media_url, caption)
 
     async def _post_reddit(
-        self, text: str, media_url: Optional[str], project_slug: str, subreddits: list[str]
+        self, text: str, media_url: Optional[str], project_slug: str, subreddits: list[str],
+        title: Optional[str] = None,
     ) -> dict:
         # ── FAIL CLOSED ON AN UNNAMED DESTINATION (task MWNMNT9, 2026-11-16) ──
         # THE ACCOUNTS ARE THE ASSET (project law #3). This used to fall back to a
@@ -173,10 +176,21 @@ class DistributionScheduler:
                 "subreddits=[...] explicitly."
             }
 
+        headline = (title or text.split("\n", 1)[0]).strip()[:300]
+        body = text.removeprefix(title + "\n\n") if title else text
+        if text == title:
+            body = ""
         results = {}
-        for sub in subreddits[:2]:  # Max 2 subreddits per post
-            if media_url:
-                results[sub] = await self.reddit.submit_video(sub, text[:300], media_url)
-            else:
-                results[sub] = await self.reddit.submit_post(sub, text[:300], text=text)
+        for sub in dict.fromkeys(subreddits[:2]):
+            try:
+                if media_url:
+                    results[sub] = await self.reddit.submit_video(sub, headline, media_url)
+                else:
+                    results[sub] = await self.reddit.submit_post(sub, headline, text=body)
+            except Exception as exc:
+                # Keep receipts for any earlier successful destination. The
+                # broadcast worker treats a top-level error as unsuccessful.
+                results[sub] = {"error": str(exc)}
+                results["error"] = f"Submission to r/{sub} failed: {exc}"
+                break
         return results

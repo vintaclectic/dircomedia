@@ -1,18 +1,18 @@
 export default function TermsPage() {
   const s = {
     page: { minHeight: "100vh", padding: "60px 32px", maxWidth: 800, margin: "0 auto" } as React.CSSProperties,
-    eyebrow: { fontFamily: "var(--font-mono), monospace", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase" as const, color: "#36363f", marginBottom: 12 },
-    h1: { fontFamily: "var(--font-display), sans-serif", fontSize: 48, lineHeight: 0.9, color: "#f5f5f7", letterSpacing: "0.04em", marginBottom: 40 },
-    h2: { fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "#f5f5f7", letterSpacing: "0.04em", marginBottom: 12, marginTop: 36 },
-    p: { fontSize: 14, color: "#8a8a98", lineHeight: 1.8, marginBottom: 16 },
-    divider: { height: 1, background: "rgba(255,255,255,0.06)", margin: "40px 0" },
+    eyebrow: { fontFamily: "var(--font-mono), monospace", fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase" as const, color: "var(--muted)", marginBottom: 12 },
+    h1: { fontFamily: "var(--font-display), sans-serif", fontSize: 48, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 40 },
+    h2: { fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 12, marginTop: 36 },
+    p: { fontSize: 14, color: "var(--muted)", lineHeight: 1.8, marginBottom: 16 },
+    divider: { height: 1, background: "rgba(43,39,30,0.06)", margin: "40px 0" },
   };
 
   return (
     <div style={s.page}>
       <div style={s.eyebrow}>Legal</div>
       <div style={s.h1}>TERMS OF SERVICE</div>
-      <p style={{ ...s.p, color: "#56565f" }}>Last updated: May 2026</p>
+      <p style={{ ...s.p, color: "var(--muted)" }}>Last updated: May 2026</p>
       <div style={s.divider} />
 
       <div style={s.h2}>ACCEPTANCE</div>
@@ -43,7 +43,7 @@ export default function TermsPage() {
       <p style={s.p}>For questions about these terms, contact the DirCo team through the application.</p>
 
       <div style={s.divider} />
-      <p style={{ ...s.p, color: "#36363f" }}>© 2026 DirCo. All rights reserved.</p>
+      <p style={{ ...s.p, color: "var(--muted)" }}>© 2026 DirCo. All rights reserved.</p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.services.oauth import flow as oauth_flow
 from app.services.oauth import store
 from app.services.oauth.providers import get_provider, PROVIDERS, credentials_for
@@ -28,6 +29,8 @@ async def refresh_one(db: AsyncSession, platform: str) -> dict:
     """Refresh a single platform. Never raises — returns {ok, ...}."""
     if platform not in PROVIDERS:
         return {"ok": False, "platform": platform, "error": f"Unknown platform '{platform}'."}
+    if platform == "reddit" and not settings.reddit_commercial_api_approved:
+        return {"ok": False, "platform": platform, "error": "Reddit commercial API approval is pending."}
     p = get_provider(platform)
 
     row = await store.get_credential(db, platform)
@@ -96,7 +99,7 @@ async def refresh_expiring(db: AsyncSession, window: int = REFRESH_WINDOW) -> di
         if row.platform not in PROVIDERS:
             continue
         # Non-expiring credentials have nothing to renew.
-        if row.expires_at is None:
+        if row.expires_at is None or (row.platform == "reddit" and not settings.reddit_commercial_api_approved):
             skipped.append(row.platform)
             continue
         if row.expires_at - now > window:

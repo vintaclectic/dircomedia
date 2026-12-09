@@ -23,7 +23,7 @@ for _p in $(ps -eo pid=,ppid=,args= | awk '$2==1 && /celery -A app.workers.celer
 done
 exec 7>/home/vinta/dircomedia/backend/.celery-worker.lock
 flock -w 15 7 || { echo "another celery worker holds the lock — refusing to start a duplicate" >&2; exit 1; }
-exec python3 -m celery -A app.workers.celery_app worker \
+exec /home/vinta/dircomedia/backend/.venv/bin/python -m celery -A app.workers.celery_app worker \
   -Q "${CELERY_QUEUES:-content,video,distribution}" \
   -c "${CELERY_CONCURRENCY:-2}" \
   --loglevel=info

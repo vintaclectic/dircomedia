@@ -10,8 +10,8 @@ export default function LogoPage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 40 }}>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#36363f", marginBottom: 16 }}>
+    <div style={{ minHeight: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "clamp(16px,5vw,40px)" }}>
+      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--muted)", marginBottom: 16 }}>
         DirCo Media OS · Identity
       </div>
 
@@ -22,14 +22,14 @@ export default function LogoPage() {
           background: "radial-gradient(ellipse at center, rgba(0,85,255,0.12), transparent 70%)",
           pointerEvents: "none",
         }} />
-        <img src="/dirco-logo.svg" alt="DirCo Media OS" style={{ width: 320, height: 320, position: "relative" }} />
+        <img src="/dirco-logo.svg" alt="DirCo Media OS" style={{ width: "min(320px,70vw)", height: "auto", position: "relative" }} />
       </div>
 
       {/* Wordmark */}
-      <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 52, color: "#f5f5f7", letterSpacing: "0.1em", marginBottom: 6 }}>
+      <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 52, color: "var(--ink)", letterSpacing: "0.1em", marginBottom: 6 }}>
         DIRCO MEDIA
       </div>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, letterSpacing: "0.3em", textTransform: "uppercase", color: "#36363f", marginBottom: 56 }}>
+      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--muted)", marginBottom: 56 }}>
         Automated Content OS
       </div>
 
@@ -37,21 +37,21 @@ export default function LogoPage() {
       <div style={{ display: "flex", gap: 20, flexWrap: "wrap", justifyContent: "center" }}>
         {projects.map(p => (
           <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: p.color, boxShadow: `0 0 8px ${p.color}` }} />
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: "#56565f" }}>{p.name}</span>
+            <div style={{ width: 8, height: 8, borderRadius: "50%", background: p.color, border: "1px solid var(--rule)" }} />
+            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--muted)" }}>{p.name}</span>
           </div>
         ))}
       </div>
 
       {/* Size variants */}
-      <div style={{ marginTop: 64, display: "flex", alignItems: "center", gap: 32 }}>
+      <div style={{ marginTop: 64, display: "flex", alignItems: "center", gap: "clamp(8px,3vw,32px)" }}>
         <img src="/dirco-logo.svg" alt="" style={{ width: 80, height: 80 }} />
         <img src="/dirco-logo.svg" alt="" style={{ width: 48, height: 48 }} />
         <img src="/dirco-logo.svg" alt="" style={{ width: 32, height: 32 }} />
         <img src="/dirco-logo.svg" alt="" style={{ width: 20, height: 20 }} />
         <img src="/dirco-logo.svg" alt="" style={{ width: 14, height: 14 }} />
       </div>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: "#36363f", marginTop: 12 }}>
+      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: 12 }}>
         320 · 80 · 48 · 32 · 20 · 14
       </div>
     </div>

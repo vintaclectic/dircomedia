@@ -43,6 +43,7 @@ export interface PlatformConnection {
   last_error: string | null;
   scopes: string | null;
   redirect_uri: string;             // exact string to register in the dev app
+  authorization_hold?: string | null;
   developer_portal: string;
   docs_url: string;
 }

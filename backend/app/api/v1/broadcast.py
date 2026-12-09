@@ -103,6 +103,8 @@ async def _fanout_guard(db: AsyncSession) -> None:
 
 
 async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
+    if set(broadcast.platforms or []) == {"reddit"} and not settings.reddit_commercial_api_approved:
+        raise HTTPException(423, "Written commercial approval from Reddit is pending. Draft preserved.")
     await _fanout_guard(db)
     broadcast.status = BroadcastStatus.approved
     await db.commit()

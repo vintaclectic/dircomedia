@@ -12,8 +12,8 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 const mono9: React.CSSProperties = {
   fontFamily: "var(--font-mono), monospace",
-  fontSize: 9, letterSpacing: "0.22em",
-  textTransform: "uppercase", color: "#36363f",
+  fontSize: 12, letterSpacing: "0.06em",
+  textTransform: "uppercase", color: "var(--muted)",
 };
 
 // ─── platform groups ──────────────────────────────────────────────────────────
@@ -96,8 +96,8 @@ function Field({
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-        <label style={{ fontSize: 12, fontWeight: 500, color: "#c8c8d2", letterSpacing: "-0.01em" }}>{def.label}</label>
-        {def.hint && <span style={{ ...mono9, fontSize: 8.5 }}>{def.hint}</span>}
+        <label style={{ fontSize: 12, fontWeight: 500, color: "var(--secondary)", letterSpacing: "-0.01em" }}>{def.label}</label>
+        {def.hint && <span style={{ ...mono9, fontSize: 12 }}>{def.hint}</span>}
       </div>
       <div style={{ position: "relative" }}>
         <input
@@ -108,23 +108,23 @@ function Field({
           onFocus={e => { if (isMasked) { onChange(""); } }}
           style={{
             width: "100%", boxSizing: "border-box",
-            background: "rgba(255,255,255,0.03)",
-            border: `1px solid ${saved ? "rgba(0,221,136,0.4)" : "rgba(255,255,255,0.09)"}`,
+            background: "rgba(43,39,30,0.03)",
+            border: `1px solid ${saved ? "rgba(0,221,136,0.4)" : "rgba(43,39,30,0.09)"}`,
             borderRadius: 9, padding: "10px 40px 10px 14px",
-            color: isMasked ? "#56565f" : "#f5f5f7",
+            color: isMasked ? "var(--muted)" : "var(--ink)",
             fontSize: 13, outline: "none", letterSpacing: isMasked ? "0.08em" : "normal",
             fontFamily: "var(--font-mono), monospace",
             transition: "border-color 0.2s",
           }}
-          onMouseEnter={e => { (e.target as HTMLInputElement).style.borderColor = "rgba(255,255,255,0.18)"; }}
-          onMouseLeave={e => { (e.target as HTMLInputElement).style.borderColor = saved ? "rgba(0,221,136,0.4)" : "rgba(255,255,255,0.09)"; }}
+          onMouseEnter={e => { (e.target as HTMLInputElement).style.borderColor = "rgba(43,39,30,0.18)"; }}
+          onMouseLeave={e => { (e.target as HTMLInputElement).style.borderColor = saved ? "rgba(0,221,136,0.4)" : "rgba(43,39,30,0.09)"; }}
         />
         {!def.plain && (
           <button
             onClick={onToggleVisible}
             style={{
               position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
-              background: "none", border: "none", color: "#36363f", cursor: "pointer", padding: 4,
+              background: "none", border: "none", color: "var(--muted)", cursor: "pointer", padding: 4,
               display: "flex", alignItems: "center",
             }}
           >
@@ -133,7 +133,7 @@ function Field({
         )}
         {saved && (
           <div style={{ position: "absolute", right: def.plain ? 10 : 32, top: "50%", transform: "translateY(-50%)" }}>
-            <Check size={12} color="#00DD88" />
+            <Check size={12} color="#246247" />
           </div>
         )}
       </div>
@@ -193,19 +193,19 @@ export default function SettingsPage() {
       {/* Header */}
       <div style={{
         position: "sticky", top: 0, zIndex: 20,
-        background: "rgba(2,2,5,0.88)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
+        background: "var(--paper)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
+        borderBottom: "1px solid rgba(43,39,30,0.06)",
         padding: "18px 32px",
         display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16,
       }}>
         <div>
           <div style={{ ...mono9, marginBottom: 5 }}>Configuration</div>
-          <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 40, lineHeight: 0.9, color: "#f5f5f7", letterSpacing: "0.04em" }}>SETTINGS</div>
+          <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 40, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em" }}>SETTINGS</div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {flash && (
-            <span style={{ ...mono9, color: flash.includes("failed") ? "#FF3B47" : "#00DD88" }}>{flash}</span>
+            <span style={{ ...mono9, color: flash.includes("failed") ? "#9c2e23" : "#246247" }}>{flash}</span>
           )}
           <button
             onClick={save}
@@ -214,14 +214,14 @@ export default function SettingsPage() {
               display: "inline-flex", alignItems: "center", gap: 8,
               padding: "10px 20px", borderRadius: 9, minHeight: 40,
               background: "#0055FF", border: "1px solid #0055FF",
-              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.15), 0 0 0 1px rgba(0,85,255,0.3)",
+              boxShadow: "inset 0 1px 0 rgba(43,39,30,0.15), 0 0 0 1px rgba(0,85,255,0.3)",
               color: "#fff", fontSize: 13, fontWeight: 600,
               cursor: saving ? "not-allowed" : "pointer",
               opacity: saving ? 0.6 : 1, transition: "opacity 0.2s",
             }}
           >
             {saving
-              ? <><span style={{ width: 12, height: 12, border: "1.5px solid rgba(255,255,255,0.5)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite" }} />Saving</>
+              ? <><span style={{ width: 12, height: 12, border: "1.5px solid rgba(43,39,30,0.5)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite" }} />Saving</>
               : <><Save size={13} />Save All</>
             }
           </button>
@@ -244,12 +244,12 @@ export default function SettingsPage() {
             textDecoration: "none",
           }}
         >
-          <Link2 size={20} strokeWidth={1.9} style={{ flexShrink: 0, color: "#3D8BFF" }} />
+          <Link2 size={20} strokeWidth={1.9} style={{ flexShrink: 0, color: "#285285" }} />
           <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-            <div style={{ fontSize: 14.5, fontWeight: 600, color: "#f5f5f7", letterSpacing: "-0.015em" }}>
+            <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--ink)", letterSpacing: "-0.015em" }}>
               Connection wizard
             </div>
-            <div style={{ fontSize: 12.5, color: "#8a8a98", lineHeight: 1.5, marginTop: 3, overflowWrap: "anywhere" }}>
+            <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5, marginTop: 3, overflowWrap: "anywhere" }}>
               Connect X, Reddit, Pinterest, Instagram and TikTok with guided OAuth — tokens
               encrypted at rest and renewed automatically.
             </div>
@@ -259,7 +259,7 @@ export default function SettingsPage() {
               flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
               minHeight: 44, padding: "0 16px", borderRadius: 10,
               border: "1px solid rgba(0,85,255,0.45)", background: "rgba(0,85,255,0.16)",
-              color: "#9ec2ff", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+              color: "#285285", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
             }}
           >
             Open
@@ -273,26 +273,26 @@ export default function SettingsPage() {
         ) : (
           GROUPS.map(group => (
             <div key={group.id} style={{
-              background: "#0b0b14",
-              border: "1px solid rgba(255,255,255,0.08)",
+              background: "var(--sheet)",
+              border: "1px solid rgba(43,39,30,0.08)",
               borderRadius: 14, overflow: "hidden",
               boxShadow: `inset 3px 0 0 0 ${group.color}66`,
             }}>
               {/* Group header */}
               <div style={{
                 padding: "16px 22px 14px",
-                borderBottom: "1px solid rgba(255,255,255,0.06)",
+                borderBottom: "1px solid rgba(43,39,30,0.06)",
                 display: "flex", alignItems: "center", justifyContent: "space-between",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 8, height: 8, borderRadius: "50%", background: group.color, boxShadow: `0 0 8px ${group.color}` }} />
-                  <span style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 20, color: "#f5f5f7", letterSpacing: "0.04em" }}>{group.label.toUpperCase()}</span>
+                  <span style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 20, color: "var(--ink)", letterSpacing: "0.04em" }}>{group.label.toUpperCase()}</span>
                 </div>
                 <a
                   href={group.docsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5, ...mono9, color: "#56565f", textDecoration: "none" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5, ...mono9, color: "var(--muted)", textDecoration: "none" }}
                 >
                   Get keys <ExternalLink size={10} />
                 </a>
@@ -321,9 +321,9 @@ export default function SettingsPage() {
           borderRadius: 12, padding: "14px 18px",
           display: "flex", alignItems: "flex-start", gap: 10,
         }}>
-          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#FFB020", boxShadow: "0 0 6px #FFB020", flexShrink: 0, marginTop: 3 }} />
-          <div style={{ fontSize: 12, color: "#8a8a98", lineHeight: 1.6 }}>
-            Keys are stored in your local <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "#c8c8d2", background: "rgba(255,255,255,0.06)", padding: "1px 5px", borderRadius: 4 }}>.env</code> file on your server and never transmitted externally. Existing keys are masked — click a field and type a new value to replace it.
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#80500b", boxShadow: "0 0 6px #80500b", flexShrink: 0, marginTop: 3 }} />
+          <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>
+            Keys are stored in your local <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "var(--secondary)", background: "rgba(43,39,30,0.06)", padding: "1px 5px", borderRadius: 4 }}>.env</code> file on your server and never transmitted externally. Existing keys are masked — click a field and type a new value to replace it.
           </div>
         </div>
       </div>

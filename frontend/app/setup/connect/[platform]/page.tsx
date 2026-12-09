@@ -31,7 +31,7 @@ import { useOAuthPopup, cleanError } from "@/components/connect/useOAuthPopup";
 
 const mono: React.CSSProperties = {
   fontFamily: "var(--font-mono), monospace",
-  letterSpacing: "0.22em",
+  letterSpacing: "0.06em",
   textTransform: "uppercase",
 };
 
@@ -52,22 +52,22 @@ function Section({
         gap: 14,
         padding: 16,
         borderRadius: 14,
-        background: "rgba(255,255,255,0.03)",
-        border: "1px solid rgba(255,255,255,0.08)",
+        background: "rgba(43,39,30,0.03)",
+        border: "1px solid rgba(43,39,30,0.08)",
         minWidth: 0,
         overflow: "hidden",
       }}
     >
       <div style={{ minWidth: 0 }}>
         {eyebrow && (
-          <div style={{ ...mono, fontSize: 9, color: "#36363f", marginBottom: 6 }}>{eyebrow}</div>
+          <div style={{ ...mono, fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>{eyebrow}</div>
         )}
         <h2
           style={{
             margin: 0,
             fontSize: 15.5,
             fontWeight: 600,
-            color: "#f5f5f7",
+            color: "var(--ink)",
             letterSpacing: "-0.015em",
             overflowWrap: "anywhere",
           }}
@@ -121,8 +121,8 @@ export default function PlatformSetupPage() {
   if (!valid || !meta) {
     return (
       <div style={{ padding: "40px 18px", maxWidth: 640, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 22, color: "#f5f5f7", margin: "0 0 12px" }}>Unknown platform</h1>
-        <p style={{ color: "#8a8a98", fontSize: 14, margin: "0 0 20px" }}>
+        <h1 style={{ fontSize: 22, color: "var(--ink)", margin: "0 0 12px" }}>Unknown platform</h1>
+        <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 20px" }}>
           &ldquo;{String(params.platform)}&rdquo; isn&apos;t one of the connectable platforms.
         </p>
         <Link href="/setup/connect" style={{ display: "inline-flex" }}>
@@ -200,7 +200,7 @@ export default function PlatformSetupPage() {
     }
   }
 
-  const isConnected = conn?.status === "connected";
+  const isConnected = conn?.status === "connected" && !conn.authorization_hold;
   // The manual lane is ALWAYS offered — required for Instagram/TikTok, and an
   // escape hatch on the one-click platforms. A wizard with no fallback is a
   // wizard that strands you when a popup misbehaves.
@@ -226,7 +226,7 @@ export default function PlatformSetupPage() {
           alignItems: "center",
           gap: 7,
           minHeight: 44,
-          color: "#8a8a98",
+          color: "var(--muted)",
           fontSize: 13,
           alignSelf: "flex-start",
         }}
@@ -241,11 +241,11 @@ export default function PlatformSetupPage() {
         <div style={{ flex: "1 1 160px", minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
           <h1
             className="display"
-            style={{ margin: 0, fontSize: "clamp(24px, 6vw, 34px)", color: "#f5f5f7" }}
+            style={{ margin: 0, fontSize: "clamp(24px, 6vw, 34px)", color: "var(--ink)" }}
           >
             Connect {meta.label}
           </h1>
-          <p style={{ margin: 0, fontSize: 13, color: "#8a8a98", lineHeight: 1.55, overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.55, overflowWrap: "anywhere" }}>
             {meta.blurb}
           </p>
         </div>
@@ -263,7 +263,7 @@ export default function PlatformSetupPage() {
             borderRadius: 11,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,59,71,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,59,71,0.26)"}`,
-            color: notice.ok ? "#7ff0bd" : "#FF8A92",
+            color: notice.ok ? "#246247" : "#9c2e23",
             fontSize: 12.5,
             lineHeight: 1.55,
             minWidth: 0,
@@ -284,10 +284,16 @@ export default function PlatformSetupPage() {
         </div>
       )}
 
+      {conn?.authorization_hold && (
+        <Section eyebrow="Reddit" title="Commercial approval pending">
+          <p>{conn.authorization_hold} Your saved draft stays in the approval queue. Once approved, register the callback below and reconnect the account.</p>
+          <DocsLink href="https://support.reddithelp.com/hc/en-us/requests/new?tf_42139884615700=api_request_type_enterprise_clone&ticket_form_id=14868593862164" label="Commercial access request" />
+        </Section>
+      )}
       {/* ── Already connected ── */}
       {isConnected && (
         <Section eyebrow="Live" title={`${meta.label} is connected`}>
-          <p style={{ margin: 0, fontSize: 13, color: "#8a8a98", lineHeight: 1.6, overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.6, overflowWrap: "anywhere" }}>
             {conn?.account_name
               ? `Posting as @${conn.account_name}.`
               : "This connection is active."}{" "}
@@ -324,7 +330,7 @@ export default function PlatformSetupPage() {
                   justifyContent: "center",
                   background: "rgba(0,85,255,0.14)",
                   border: "1px solid rgba(0,85,255,0.32)",
-                  color: "#3D8BFF",
+                  color: "#285285",
                   fontFamily: "var(--font-mono), monospace",
                   fontSize: 11,
                 }}
@@ -336,7 +342,7 @@ export default function PlatformSetupPage() {
                   style={{
                     fontSize: 13.5,
                     fontWeight: 600,
-                    color: "#e8e8ef",
+                    color: "var(--ink)",
                     letterSpacing: "-0.01em",
                     overflowWrap: "anywhere",
                   }}
@@ -348,7 +354,7 @@ export default function PlatformSetupPage() {
                     margin: 0,
                     fontSize: 12.5,
                     lineHeight: 1.6,
-                    color: "#8a8a98",
+                    color: "var(--muted)",
                     overflowWrap: "anywhere",
                   }}
                 >
@@ -384,7 +390,7 @@ export default function PlatformSetupPage() {
               borderRadius: 10,
               background: "rgba(0,221,136,0.07)",
               border: "1px solid rgba(0,221,136,0.24)",
-              color: "#7ff0bd",
+              color: "#246247",
               fontSize: 12.5,
               minWidth: 0,
               overflowWrap: "anywhere",
@@ -396,7 +402,7 @@ export default function PlatformSetupPage() {
             </span>
           </div>
         ) : (
-          <p style={{ margin: 0, fontSize: 12.5, color: "#8a8a98", lineHeight: 1.6, overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, overflowWrap: "anywhere" }}>
             Paste the client ID and secret from the developer portal. They&apos;re written to the
             server&apos;s environment file, never to the browser.
           </p>
@@ -427,7 +433,7 @@ export default function PlatformSetupPage() {
               borderRadius: 10,
               border: "1px solid rgba(0,85,255,0.5)",
               background: "rgba(0,85,255,0.18)",
-              color: "#9ec2ff",
+              color: "#285285",
               fontSize: 13,
               fontWeight: 600,
               cursor: busy ? "wait" : "pointer",
@@ -441,9 +447,9 @@ export default function PlatformSetupPage() {
       </Section>
 
       {/* ── Mode B: one-click authorize ── */}
-      {conn?.mode === "oneclick" && (
+      {conn?.mode === "oneclick" && !conn.authorization_hold && (
         <Section eyebrow="One click" title={`Authorize ${meta.label}`}>
-          <p style={{ margin: 0, fontSize: 12.5, color: "#8a8a98", lineHeight: 1.6, overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, overflowWrap: "anywhere" }}>
             Opens {meta.label} in a popup. Approve the request and the window closes itself —
             the token is encrypted and stored automatically.
           </p>
@@ -455,9 +461,9 @@ export default function PlatformSetupPage() {
               minHeight: 48,
               padding: "0 18px",
               borderRadius: 11,
-              border: `1px solid ${conn.app_configured ? "rgba(0,221,136,0.45)" : "rgba(255,255,255,0.1)"}`,
-              background: conn.app_configured ? "rgba(0,221,136,0.14)" : "rgba(255,255,255,0.03)",
-              color: conn.app_configured ? "#00DD88" : "#56565f",
+              border: `1px solid ${conn.app_configured ? "rgba(0,221,136,0.45)" : "rgba(43,39,30,0.1)"}`,
+              background: conn.app_configured ? "rgba(0,221,136,0.14)" : "rgba(43,39,30,0.03)",
+              color: conn.app_configured ? "#246247" : "var(--muted)",
               fontSize: 14,
               fontWeight: 600,
               letterSpacing: "-0.01em",
@@ -475,12 +481,12 @@ export default function PlatformSetupPage() {
       )}
 
       {/* ── Mode A: manual token paste ── */}
-      {(conn?.mode === "manual" || showManualToken) && (
+      {conn && !conn.authorization_hold && (conn.mode === "manual" || showManualToken) && (
         <Section
           eyebrow={conn?.mode === "manual" ? "Required" : "Fallback"}
           title="Paste an access token"
         >
-          <p style={{ margin: 0, fontSize: 12.5, color: "#8a8a98", lineHeight: 1.6, overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, overflowWrap: "anywhere" }}>
             {meta.tokenHelp ||
               "If the one-click flow won't complete, paste a token you generated yourself. It's verified against the platform before it's saved."}
           </p>
@@ -519,7 +525,7 @@ export default function PlatformSetupPage() {
               borderRadius: 11,
               border: "1px solid rgba(0,221,136,0.45)",
               background: "rgba(0,221,136,0.14)",
-              color: "#00DD88",
+              color: "#246247",
               fontSize: 14,
               fontWeight: 600,
               cursor: busy === "save-token" ? "wait" : "pointer",
@@ -536,12 +542,12 @@ export default function PlatformSetupPage() {
               alignItems: "center",
               gap: 8,
               fontSize: 11.5,
-              color: "#56565f",
+              color: "var(--muted)",
               minWidth: 0,
               overflowWrap: "anywhere",
             }}
           >
-            <ShieldCheck size={13} strokeWidth={1.9} style={{ flexShrink: 0, color: "#00DD88" }} />
+            <ShieldCheck size={13} strokeWidth={1.9} style={{ flexShrink: 0, color: "#246247" }} />
             <span style={{ minWidth: 0 }}>
               Encrypted with Fernet before storage. Never logged, never sent to the browser again.
             </span>

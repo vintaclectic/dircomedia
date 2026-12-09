@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # dashboard even when .env set nothing. Empty => the drift guard only fires when
     # .env ACTUALLY carries a wrong REDDIT_REDIRECT_URI. (ZBG52ZY, 2026-10-05)
     reddit_redirect_uri: str = ""
+    reddit_callback_origin: str = ""
+    reddit_commercial_api_approved: bool = False
     # ACCOUNT-SAFETY GUARD (Vinta 2026-07-18, "approval-only"): Reddit shadowbans
     # accounts that auto-blast promos to subs they don't own. Reddit auto-fanout
     # is allowed ONLY to subreddits in this allowlist (comma-separated, no r/).

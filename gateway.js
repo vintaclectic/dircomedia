@@ -195,7 +195,10 @@ const server = http.createServer((req, res) => {
   const isLoopback = !viaTunnel;
   const allowed = Boolean(session) || hasSecret || accessJwt || isLoopback;
 
-  if (!allowed || (REQUIRE_ACCESS_JWT && viaTunnel && !accessJwt && !hasSecret && !session)) {
+  // This single public callback authenticates with the wizard's single-use state.
+  // A cross-site return from Reddit does not carry the owner's Strict cookie.
+  const redditCallback = req.method === "GET" && url.split("?")[0] === "/api/v1/oauth/reddit/callback";
+  if (!redditCallback && (!allowed || (REQUIRE_ACCESS_JWT && viaTunnel && !accessJwt && !hasSecret && !session))) {
     // API callers get JSON they can act on; browsers get sent to the login page.
     // The old dead-end 403 "locked" page is deliberately gone — it could never be
     // resolved by the person reading it.
@@ -223,7 +226,11 @@ const server = http.createServer((req, res) => {
   delete headers["x-gateway-secret"]; // never forward the origin lock inward
 
   // The whole point: auth is attached HERE, server-side, after both locks passed.
-  if (isApi) headers["authorization"] = `Bearer ${OWNER_TOKEN}`;
+  if (redditCallback) {
+    delete headers.authorization;
+    delete headers["x-owner-token"];
+    delete headers.cookie;
+  } else if (isApi) headers["authorization"] = `Bearer ${OWNER_TOKEN}`;
 
   const upstream = http.request(
     { host: "127.0.0.1", port: isApi ? API_PORT : NEXT_PORT, method: req.method, path: url, headers },

@@ -1,30 +1,8 @@
-"""Reddit auth: prove the 401 explains the POLICY wall, not a config bug.
+"""Reddit credential selection, approval checks and platform receipts, using mocks."""
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
-Context (verified live 2026-08-06): this account's Reddit app returns 401 on
-EVERY grant type, including `client_credentials` — a grant that needs no user,
-no password, and no 2FA. That isolates the fault to the app credentials
-themselves.
-
-Two traps this file exists to prevent, in both directions:
-
-1. UNDER-stating it: the obvious fix ("go make a new app at prefs/apps")
-   stopped being true. Reddit ended self-service API access in Nov 2025.
-   prefs/apps still hands out an id/secret, but registration is no longer
-   access — new credentials must clear a manual Responsible-Builder review with
-   no SLA that routinely rejects small projects.
-
-2. OVER-stating it (added 2026-08-07, after Vinta correctly called this out):
-   the message previously said Reddit was "UNAVAILABLE" / permanently closed.
-   That conflated two different things. The Responsible Builder Policy gates
-   API *tokens*; it does not gate *people*. Posting to subreddits from your own
-   account in a browser needs no app, no token, and no approval — that channel
-   was never closed. And even the API is gated-and-slow, not shut: there is a
-   real application path to a real free tier.
-
-So these tests assert the error message tells the *whole* truth in both
-directions: the creds are dead and re-registration isn't instant access, AND
-the failure is scoped to automation rather than to Reddit as a channel.
-"""
 import pytest
 
 from app.services.distribution.platforms import reddit as reddit_mod
@@ -82,84 +60,17 @@ def _patch_response(monkeypatch, response: _FakeResponse):
 
 
 @pytest.mark.asyncio
-async def test_401_names_policy_wall_not_just_bad_creds(monkeypatch, client):
-    """The 401 must say this is a policy wall no code can fix."""
+@pytest.mark.parametrize("use_refresh,grant", [(True, "refresh_token"), (False, "password")])
+async def test_401_reports_only_the_grant_actually_attempted(monkeypatch, client, use_refresh, grant):
+    client.refresh_token = "sample-refresh" if use_refresh else ""
+    client.username = "sample-user"
+    client.password = "placeholder-password"  # literal must match git-guard's BENIGN list
     _patch_response(monkeypatch, _FakeResponse(401))
-
     with pytest.raises(RuntimeError) as exc:
         await client._get_access_token()
-
-    msg = str(exc.value).lower()
-    # It still has to identify the proximate cause...
-    assert "401" in msg and "client_credentials" in msg
-    # ...and it must rule out the two wrong suspects that cost days already.
-    assert "2fa" in msg
-    assert "no code change" in msg or "no code change fixes it" in msg
-    # ...and it must name the actual 2026 blocker.
-    assert "policy" in msg
-    assert "self-service" in msg
-    assert "review" in msg
-
-
-@pytest.mark.asyncio
-async def test_401_does_not_promise_a_new_app_just_works(monkeypatch, client):
-    """Regression: the old message told operators to create a new app as if
-    that restored access. It doesn't — registration != approval since Nov 2025.
-    Fail if the message ever implies a self-serve fix again."""
-    _patch_response(monkeypatch, _FakeResponse(401))
-
-    with pytest.raises(RuntimeError) as exc:
-        await client._get_access_token()
-
-    msg = str(exc.value).lower()
-    # If prefs/apps is mentioned at all, the caveat must be adjacent.
-    if "prefs/apps" in msg:
-        assert "review" in msg or "grants nothing" in msg, (
-            "Mentioning prefs/apps without the approval caveat recreates the "
-            "exact dead-end advice this test exists to prevent."
-        )
-    # And it must point at a rail that actually works right now.
-    assert "manually" in msg or "own account" in msg
-
-
-@pytest.mark.asyncio
-async def test_401_tells_caller_to_stop_retrying(monkeypatch, client):
-    """A retry loop against a policy wall burns quota forever. Say so."""
-    _patch_response(monkeypatch, _FakeResponse(401))
-
-    with pytest.raises(RuntimeError) as exc:
-        await client._get_access_token()
-
-    assert "do not retry" in str(exc.value).lower()
-
-
-@pytest.mark.asyncio
-async def test_401_scopes_failure_to_automation_not_to_reddit(monkeypatch, client):
-    """Regression (Vinta, 2026-08-07): the message must NEVER claim Reddit is
-    closed to us.
-
-    The old text said Reddit was "UNAVAILABLE as a distribution rail", which
-    caused the council to write off the single highest-traffic channel
-    available to this funnel. The Responsible Builder Policy gates API tokens,
-    not people — manual posting from your own account is unaffected.
-
-    This test fails if the doom framing ever comes back."""
-    _patch_response(monkeypatch, _FakeResponse(401))
-
-    with pytest.raises(RuntimeError) as exc:
-        await client._get_access_token()
-
-    msg = str(exc.value).lower()
-
-    # It must explicitly scope the breakage to automation...
-    assert "automated" in msg, "must say only AUTOMATED posting is blocked"
-    # ...and explicitly deny that Reddit itself is closed.
-    assert "not closed" in msg
-
-    # And it must never resurrect the absolutist framing.
-    for banned in ("permanently closed", "unavailable as a distribution",
-                   "reddit is closed"):
-        assert banned not in msg, f"doom framing regressed: {banned!r}"
+    message = str(exc.value)
+    assert "HTTP 401" in message and grant in message
+    assert "client_credentials" not in message and "sample-" not in message
 
 
 @pytest.mark.asyncio
@@ -191,3 +102,90 @@ async def test_cached_token_is_reused_without_network(monkeypatch, client):
     monkeypatch.setattr(reddit_mod.httpx, "AsyncClient", _boom)
 
     assert await client._get_access_token() == "cached-tok"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("row,access,refresh,source", [
+    (None, None, None, "env"),
+    (SimpleNamespace(needs_reconnect=True, expires_at=None), "old", "old-r", "env"),
+    (SimpleNamespace(needs_reconnect=False, expires_at=None), "active", None, "oauth_wizard"),
+    (SimpleNamespace(needs_reconnect=False, expires_at=1), None, "fresh-r", "oauth_wizard"),
+])
+async def test_wizard_credentials_and_env_fallback(monkeypatch, row, access, refresh, source):
+    from app import database
+    from app.services.oauth import store
+
+    @asynccontextmanager
+    async def db():
+        yield None
+
+    monkeypatch.setattr(database, "AsyncSessionLocal", db)
+    monkeypatch.setattr(store, "get_credential", AsyncMock(return_value=row))
+    monkeypatch.setattr(store, "get_access_token", AsyncMock(return_value=access))
+    monkeypatch.setattr(store, "get_refresh_token", AsyncMock(return_value=refresh))
+    monkeypatch.setattr(reddit_mod.settings, "reddit_refresh_token", "env-r")
+    resolved = await reddit_mod.RedditClient.from_vault()
+    assert resolved.credential_source == source
+    if source == "env":
+        assert resolved._auth_data()["refresh_token"] == "env-r"
+    elif access:
+        assert await resolved._get_access_token() == access
+    else:
+        assert resolved._auth_data() == {"grant_type": "refresh_token", "refresh_token": refresh}
+
+
+@pytest.mark.asyncio
+async def test_both_submission_methods_require_approval_before_auth(monkeypatch, client):
+    monkeypatch.setattr(reddit_mod, "settings", SimpleNamespace(reddit_commercial_api_approved=False))
+    headers = AsyncMock(side_effect=AssertionError("auth attempted"))
+    monkeypatch.setattr(client, "_headers", headers)
+    with pytest.raises(RuntimeError, match="approval"):
+        await client.submit_post("example", "Question", text="Example.")
+    with pytest.raises(RuntimeError, match="approval"):
+        await client.submit_video("example", "Question", "https://example.org/video")
+    headers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("envelope,expected", [
+    ({"json": {"errors": [["RATELIMIT", "private submission text", "title"]]}}, "RATELIMIT"),
+    ({"json": {"errors": [], "data": {}}}, "missing post ID"),
+    ({"json": {"errors": [], "data": {"id": "wrong format!"}}}, "missing post ID"),
+    ({}, "missing JSON receipt"),
+])
+async def test_http_200_requires_reddit_receipt(monkeypatch, client, envelope, expected):
+    monkeypatch.setattr(reddit_mod, "settings", SimpleNamespace(reddit_commercial_api_approved=True))
+    monkeypatch.setattr(client, "_headers", AsyncMock(return_value={}))
+    _patch_response(monkeypatch, _FakeResponse(200, envelope))
+    with pytest.raises(RuntimeError, match=expected) as exc:
+        await client.submit_post("example", "A question", text="Example.")
+    assert "private submission text" not in str(exc.value)
+
+
+@pytest.mark.asyncio
+async def test_submit_requests_json_and_returns_provider_id(monkeypatch, client):
+    monkeypatch.setattr(reddit_mod, "settings", SimpleNamespace(reddit_commercial_api_approved=True))
+    monkeypatch.setattr(client, "_headers", AsyncMock(return_value={}))
+    request = _FakeClient(_FakeResponse(200, {"json": {"errors": [], "data": {"id": "abc123"}}}))
+    request.post = AsyncMock(wraps=request.post)
+    monkeypatch.setattr(reddit_mod.httpx, "AsyncClient", lambda **kwargs: request)
+    assert await client.submit_post("example", "A title", text="Body") == {
+        "post_id": "abc123", "url": "https://redd.it/abc123"}
+    assert request.post.await_args.kwargs["data"]["api_type"] == "json"
+
+
+@pytest.mark.asyncio
+async def test_normal_dispatch_uses_wizard_and_preserves_title_body_and_partial_receipt(monkeypatch):
+    from app.services.distribution.scheduler import DistributionScheduler
+
+    monkeypatch.setattr(reddit_mod, "settings", SimpleNamespace(reddit_commercial_api_approved=True))
+    submit = AsyncMock(side_effect=[{"post_id": "abc123"}, RuntimeError("RATELIMIT")])
+    factory = AsyncMock(return_value=SimpleNamespace(submit_post=submit))
+    monkeypatch.setattr(reddit_mod.RedditClient, "from_vault", factory)
+    scheduler = DistributionScheduler.__new__(DistributionScheduler)
+    results = await scheduler.post(["reddit"], "Title\n\nBody", title="Title", subreddits=["one", "two"])
+    factory.assert_awaited_once()
+    assert submit.await_args_list[0].args == ("one", "Title")
+    assert submit.await_args_list[0].kwargs == {"text": "Body"}
+    assert results["reddit"]["one"] == {"post_id": "abc123"}
+    assert "RATELIMIT" in results["reddit"]["error"]

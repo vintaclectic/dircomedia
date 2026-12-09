@@ -23,7 +23,7 @@ import { STATUS_META } from "@/components/connect/platformMeta";
 
 const mono: React.CSSProperties = {
   fontFamily: "var(--font-mono), monospace",
-  letterSpacing: "0.22em",
+  letterSpacing: "0.06em",
   textTransform: "uppercase",
 };
 
@@ -74,12 +74,12 @@ export default function ConnectPickerPage() {
     >
       {/* ── Header ── */}
       <header style={{ marginBottom: 22, minWidth: 0 }}>
-        <div style={{ ...mono, fontSize: 9, color: "#36363f", marginBottom: 8 }}>
+        <div style={{ ...mono, fontSize: 12, color: "var(--muted)", marginBottom: 8 }}>
           Step 1 of 2 · Connect
         </div>
         <h1
           className="display"
-          style={{ fontSize: "clamp(28px, 7vw, 44px)", margin: "0 0 10px", color: "#f5f5f7" }}
+          style={{ fontSize: "clamp(28px, 7vw, 44px)", margin: "0 0 10px", color: "var(--ink)" }}
         >
           Connect your accounts
         </h1>
@@ -88,7 +88,7 @@ export default function ConnectPickerPage() {
             margin: 0,
             fontSize: 14,
             lineHeight: 1.6,
-            color: "#8a8a98",
+            color: "var(--muted)",
             maxWidth: 620,
             overflowWrap: "anywhere",
           }}
@@ -116,19 +116,19 @@ export default function ConnectPickerPage() {
             gap: 8,
             padding: "8px 12px",
             borderRadius: 10,
-            background: "rgba(255,255,255,0.035)",
-            border: "1px solid rgba(255,255,255,0.09)",
+            background: "rgba(43,39,30,0.035)",
+            border: "1px solid rgba(43,39,30,0.09)",
             minWidth: 0,
           }}
         >
-          <span style={{ ...mono, fontSize: 9, color: "#56565f", whiteSpace: "nowrap" }}>
+          <span style={{ ...mono, fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap" }}>
             Connected
           </span>
           <span
             style={{
               fontFamily: "var(--font-mono), monospace",
               fontSize: 13,
-              color: connectedCount > 0 ? "#00DD88" : "#56565f",
+              color: connectedCount > 0 ? "#246247" : "var(--muted)",
             }}
           >
             {connectedCount}/{total}
@@ -145,12 +145,12 @@ export default function ConnectPickerPage() {
               borderRadius: 10,
               background: "rgba(0,221,136,0.07)",
               border: "1px solid rgba(0,221,136,0.24)",
-              color: "#00DD88",
+              color: "#246247",
               minWidth: 0,
             }}
           >
             <ShieldCheck size={13} strokeWidth={2} style={{ flexShrink: 0 }} />
-            <span style={{ ...mono, fontSize: 9 }}>Tokens encrypted</span>
+            <span style={{ ...mono, fontSize: 12 }}>Tokens encrypted</span>
           </div>
         )}
 
@@ -164,7 +164,7 @@ export default function ConnectPickerPage() {
               borderRadius: 10,
               background: "rgba(255,59,71,0.08)",
               border: "1px solid rgba(255,59,71,0.3)",
-              color: "#FF8A92",
+              color: "#9c2e23",
               minWidth: 0,
               maxWidth: "100%",
             }}
@@ -196,7 +196,7 @@ export default function ConnectPickerPage() {
             marginBottom: 18,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,176,32,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,176,32,0.26)"}`,
-            color: notice.ok ? "#7ff0bd" : "#FFD79A",
+            color: notice.ok ? "#246247" : "#80500b",
             fontSize: 12.5,
             lineHeight: 1.55,
             minWidth: 0,
@@ -232,7 +232,7 @@ export default function ConnectPickerPage() {
             marginBottom: 18,
             background: "rgba(255,59,71,0.07)",
             border: "1px solid rgba(255,59,71,0.26)",
-            color: "#FF8A92",
+            color: "#9c2e23",
             fontSize: 12.5,
             lineHeight: 1.55,
             overflowWrap: "anywhere",

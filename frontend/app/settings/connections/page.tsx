@@ -29,7 +29,7 @@ import { useOAuthPopup, cleanError } from "@/components/connect/useOAuthPopup";
 
 const mono: React.CSSProperties = {
   fontFamily: "var(--font-mono), monospace",
-  letterSpacing: "0.22em",
+  letterSpacing: "0.06em",
   textTransform: "uppercase",
 };
 
@@ -109,7 +109,7 @@ export default function ConnectionsDashboard() {
         href="/settings"
         style={{
           display: "inline-flex", alignItems: "center", gap: 7, minHeight: 44,
-          color: "#8a8a98", fontSize: 13, marginBottom: 6,
+          color: "var(--muted)", fontSize: 13, marginBottom: 6,
         }}
       >
         <ArrowLeft size={15} strokeWidth={1.9} />
@@ -117,18 +117,18 @@ export default function ConnectionsDashboard() {
       </Link>
 
       <header style={{ marginBottom: 20, minWidth: 0 }}>
-        <div style={{ ...mono, fontSize: 9, color: "#36363f", marginBottom: 8 }}>
+        <div style={{ ...mono, fontSize: 12, color: "var(--muted)", marginBottom: 8 }}>
           Connection health
         </div>
         <h1
           className="display"
-          style={{ fontSize: "clamp(28px, 7vw, 44px)", margin: "0 0 10px", color: "#f5f5f7" }}
+          style={{ fontSize: "clamp(28px, 7vw, 44px)", margin: "0 0 10px", color: "var(--ink)" }}
         >
           Your rails
         </h1>
         <p
           style={{
-            margin: 0, fontSize: 14, lineHeight: 1.6, color: "#8a8a98",
+            margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--muted)",
             maxWidth: 620, overflowWrap: "anywhere",
           }}
         >
@@ -140,9 +140,9 @@ export default function ConnectionsDashboard() {
       {/* ── Stat row: three separate boxes in a wrapping flex row ── */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18, minWidth: 0 }}>
         {[
-          { label: "Healthy", value: healthy, color: "#00DD88", icon: ShieldCheck },
-          { label: "Expiring", value: soon, color: "#FFB020", icon: RefreshCw },
-          { label: "Needs you", value: attention, color: attention > 0 ? "#FF3B47" : "#56565f", icon: AlertTriangle },
+          { label: "Healthy", value: healthy, color: "#246247", icon: ShieldCheck },
+          { label: "Expiring", value: soon, color: "#80500b", icon: RefreshCw },
+          { label: "Needs you", value: attention, color: attention > 0 ? "#9c2e23" : "var(--muted)", icon: AlertTriangle },
         ].map(({ label, value, color, icon: Icon }) => (
           <div
             key={label}
@@ -154,8 +154,8 @@ export default function ConnectionsDashboard() {
               gap: 10,
               padding: "11px 13px",
               borderRadius: 12,
-              background: "rgba(255,255,255,0.035)",
-              border: "1px solid rgba(255,255,255,0.09)",
+              background: "rgba(43,39,30,0.035)",
+              border: "1px solid rgba(43,39,30,0.09)",
             }}
           >
             <Icon size={16} strokeWidth={1.9} style={{ flexShrink: 0, color }} />
@@ -163,7 +163,7 @@ export default function ConnectionsDashboard() {
               <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 17, color, lineHeight: 1.1 }}>
                 {conns === null ? "—" : value}
               </div>
-              <div style={{ ...mono, fontSize: 8.5, color: "#56565f", marginTop: 3, whiteSpace: "nowrap" }}>
+              <div style={{ ...mono, fontSize: 12, color: "var(--muted)", marginTop: 3, whiteSpace: "nowrap" }}>
                 {label}
               </div>
             </div>
@@ -178,7 +178,7 @@ export default function ConnectionsDashboard() {
             padding: "11px 13px", borderRadius: 11, marginBottom: 18,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,59,71,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,59,71,0.26)"}`,
-            color: notice.ok ? "#7ff0bd" : "#FF8A92",
+            color: notice.ok ? "#246247" : "#9c2e23",
             fontSize: 12.5, lineHeight: 1.55, minWidth: 0, overflowWrap: "anywhere",
           }}
         >
@@ -283,7 +283,7 @@ export default function ConnectionsDashboard() {
                 killing ? (
                   <p
                     style={{
-                      margin: 0, fontSize: 11.5, lineHeight: 1.55, color: "#FF8A92",
+                      margin: 0, fontSize: 11.5, lineHeight: 1.55, color: "#9c2e23",
                       overflowWrap: "anywhere", minWidth: 0,
                     }}
                   >

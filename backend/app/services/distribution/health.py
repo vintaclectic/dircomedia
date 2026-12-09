@@ -111,14 +111,14 @@ async def reddit_health() -> dict:
     # A refresh token alone is a complete config (the preferred, passwordless
     # lane) — requiring a password here marked working setups "unconfigured".
     has_app = bool(cfg.reddit_client_id and cfg.reddit_client_secret)
-    has_grant = bool(cfg.reddit_refresh_token or (cfg.reddit_username and cfg.reddit_password))
-    if not (has_app and has_grant):
-        return {"configured": False, "live": None}
+    if not cfg.reddit_commercial_api_approved:
+        return {"configured": has_app, "live": False, "error": "Reddit commercial API approval is pending."}
     try:
         from app.services.distribution.platforms.reddit import RedditClient
-        # Probe through the real client so the health surface and the poster
-        # can never disagree about whether Reddit works.
-        await RedditClient()._get_access_token()
+        client = await RedditClient.from_vault()
+        if not client.configured:
+            return {"configured": False, "live": None}
+        await client._get_access_token()
         return {"configured": True, "live": True}
     except Exception as e:
         return {"configured": True, "live": False, "error": str(e)[:400]}

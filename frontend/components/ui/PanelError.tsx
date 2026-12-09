@@ -49,91 +49,13 @@ export function PanelError({
   };
 
   return (
-    <div
-      role="alert"
-      style={{
-        background: "rgba(255,59,71,0.06)",
-        border: "1px solid rgba(255,59,71,0.28)",
-        borderRadius: 14,
-        padding: compact ? "12px 14px" : "18px 20px",
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 12,
-        // box discipline: never wider than the parent, never overlaps a sibling
-        maxWidth: "100%",
-        boxSizing: "border-box",
-        overflow: "hidden",
-      }}
-    >
-      <AlertTriangle
-        size={compact ? 14 : 16}
-        color="#FF3B47"
-        style={{ flexShrink: 0, marginTop: 2 }}
-        aria-hidden
-      />
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: compact ? 10 : 11,
-            letterSpacing: "0.16em",
-            textTransform: "uppercase",
-            color: "#FF3B47",
-            marginBottom: 6,
-          }}
-        >
-          {headline}
-        </div>
-        <div
-          style={{
-            fontSize: compact ? 11.5 : 12.5,
-            color: "#c4c4ce",
-            lineHeight: 1.55,
-            overflowWrap: "anywhere",
-            wordBreak: "break-word",
-            display: "-webkit-box",
-            WebkitLineClamp: 4,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}
-        >
-          {detail}
-        </div>
-
-        {onRetry && (
-          <button
-            onClick={retry}
-            disabled={retrying}
-            style={{
-              marginTop: 12,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              padding: "7px 13px",
-              minHeight: 36, // touch target — mobile-first mandate
-              borderRadius: 8,
-              background: "rgba(255,59,71,0.10)",
-              border: "1px solid rgba(255,59,71,0.34)",
-              color: "#f5f5f7",
-              fontSize: 12,
-              fontWeight: 500,
-              cursor: retrying ? "default" : "pointer",
-              opacity: retrying ? 0.6 : 1,
-              transition: "all 0.15s",
-            }}
-          >
-            <RefreshCw
-              size={12}
-              style={retrying ? { animation: "spin 0.9s linear infinite" } : undefined}
-              aria-hidden
-            />
-            {retrying ? "Retrying…" : "Retry"}
-          </button>
-        )}
+    <div role="alert" className="desk-error panel-failure" style={compact ? { padding: "12px 14px" } : undefined}>
+      <AlertTriangle size={17} aria-hidden />
+      <div><strong>{headline}</strong><p>{detail}</p>
+        {onRetry && <button type="button" className="desk-button sm" onClick={retry} disabled={retrying}>
+          <RefreshCw size={12} aria-hidden />{retrying ? "Retrying…" : "Retry"}
+        </button>}
       </div>
-
-      <style>{`@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

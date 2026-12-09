@@ -273,7 +273,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             borderRadius: 14,
             border: "1px solid rgba(0,85,255,0.32)",
             background: "rgba(0,85,255,0.07)",
-            color: "#f5f5f7",
+            color: "var(--ink)",
             fontSize: 13,
             fontWeight: 600,
             letterSpacing: "-0.01em",
@@ -282,7 +282,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             minWidth: 0,
           }}
         >
-          <MessageCircle size={17} strokeWidth={2} style={{ flexShrink: 0, color: "#3D8BFF" }} />
+          <MessageCircle size={17} strokeWidth={2} style={{ flexShrink: 0, color: "#285285" }} />
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             Ask Mercurio
           </span>
@@ -290,10 +290,10 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             style={{
               flexShrink: 0,
               fontFamily: "var(--font-mono), monospace",
-              fontSize: 8.5,
+              fontSize: 12,
               letterSpacing: "0.2em",
               textTransform: "uppercase",
-              color: "#56565f",
+              color: "var(--muted)",
             }}
           >
             Stuck?
@@ -313,7 +313,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
           flexDirection: "column",
           height: "min(70vh, 520px)",
           borderRadius: 16,
-          border: "1px solid rgba(255,255,255,0.12)",
+          border: "1px solid rgba(43,39,30,0.12)",
           background: "rgba(6,6,14,0.92)",
           overflow: "hidden",
           minWidth: 0,
@@ -326,7 +326,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             alignItems: "center",
             gap: 10,
             padding: "12px 14px",
-            borderBottom: "1px solid rgba(255,255,255,0.08)",
+            borderBottom: "1px solid rgba(43,39,30,0.08)",
             flexShrink: 0,
             minWidth: 0,
           }}
@@ -336,19 +336,19 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
               width: 30, height: 30, borderRadius: 9, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
               background: "rgba(0,85,255,0.16)", border: "1px solid rgba(0,85,255,0.4)",
-              color: "#3D8BFF", fontFamily: "var(--font-display), sans-serif", fontSize: 14,
+              color: "#285285", fontFamily: "var(--font-display), sans-serif", fontSize: 14,
             }}
           >
             M
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: "#f5f5f7", letterSpacing: "-0.015em" }}>
+            <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)", letterSpacing: "-0.015em" }}>
               Mercurio
             </div>
             <div
               style={{
-                fontFamily: "var(--font-mono), monospace", fontSize: 8.5,
-                letterSpacing: "0.2em", textTransform: "uppercase", color: "#56565f",
+                fontFamily: "var(--font-mono), monospace", fontSize: 12,
+                letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)",
                 overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
               }}
             >
@@ -361,7 +361,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             style={{
               flexShrink: 0, width: 44, height: 44, borderRadius: 9,
               display: "flex", alignItems: "center", justifyContent: "center",
-              background: "transparent", color: "#8a8a98", cursor: "pointer",
+              background: "transparent", color: "var(--muted)", cursor: "pointer",
             }}
           >
             <X size={17} strokeWidth={2} />
@@ -392,9 +392,9 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
                 minWidth: 0,
                 padding: "9px 12px",
                 borderRadius: 12,
-                background: m.role === "user" ? "rgba(0,85,255,0.16)" : "rgba(255,255,255,0.045)",
-                border: `1px solid ${m.role === "user" ? "rgba(0,85,255,0.32)" : "rgba(255,255,255,0.08)"}`,
-                color: m.role === "user" ? "#dce8ff" : "#c8c8d2",
+                background: m.role === "user" ? "rgba(0,85,255,0.16)" : "rgba(43,39,30,0.045)",
+                border: `1px solid ${m.role === "user" ? "rgba(0,85,255,0.32)" : "rgba(43,39,30,0.08)"}`,
+                color: m.role === "user" ? "var(--ink)" : "var(--secondary)",
                 fontSize: 12.5,
                 lineHeight: 1.6,
                 overflowWrap: "anywhere",
@@ -416,9 +416,9 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
                   padding: "10px 12px",
                   borderRadius: 10,
                   textAlign: "left",
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  background: "rgba(255,255,255,0.02)",
-                  color: "#8a8a98",
+                  border: "1px solid rgba(43,39,30,0.08)",
+                  background: "rgba(43,39,30,0.02)",
+                  color: "var(--muted)",
                   fontSize: 12,
                   lineHeight: 1.45,
                   cursor: "pointer",
@@ -438,7 +438,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
             display: "flex",
             gap: 8,
             padding: 12,
-            borderTop: "1px solid rgba(255,255,255,0.08)",
+            borderTop: "1px solid rgba(43,39,30,0.08)",
             flexShrink: 0,
             minWidth: 0,
           }}
@@ -460,7 +460,7 @@ export function MercurioWidget({ platform = null }: { platform?: ConnectPlatform
               flexShrink: 0, width: 44, height: 44, borderRadius: 10,
               display: "flex", alignItems: "center", justifyContent: "center",
               border: "1px solid rgba(0,85,255,0.45)", background: "rgba(0,85,255,0.16)",
-              color: "#3D8BFF", cursor: "pointer",
+              color: "#285285", cursor: "pointer",
             }}
           >
             <Send size={16} strokeWidth={2} />
