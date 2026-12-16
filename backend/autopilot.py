@@ -300,7 +300,7 @@ async def learn():
               "clicks": sum(t.get("clicks") or 0 for t in auto), "visits": sum(t["visits"] for t in auto), "signups_from_x": site.get("signups_x", 0),
               "best_hours_utc": best, "was": [int(h) for h in was], "best_theme": max(s["themes"], key=s["themes"].get),
               "per_day": s["per_day"], "why": s["why"], "ready": state.get("ready"), "on": bool(state.get("on")),
-              "alert": state.get("alert") or ("Fewer than 3 posts ready." if (state.get("ready") or 0) < 3 else None),
+              "alert": state.get("alert") or ("Fewer than 3 posts ready." if state.get("ready") is not None and state["ready"] < 3 else None),
               "site_data": site.get("updated")}
     save("report.json", report)
     return report
