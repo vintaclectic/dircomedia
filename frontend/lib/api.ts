@@ -188,6 +188,12 @@ export const approveBroadcast = (id: string) =>
 export const vetoBroadcast = (id: string) =>
   request<Broadcast>(`/api/v1/broadcast/${id}/veto`, { method: "POST" });
 
+export const listUnsentBroadcasts = () =>
+  request<Broadcast[]>("/api/v1/broadcast/unsent");
+
+export const vetoBroadcasts = (ids: string[]) =>
+  request<{ vetoed: number; skipped: number }>("/api/v1/broadcast/veto-batch", { method: "POST", body: JSON.stringify({ ids }) });
+
 // Connection health (Phase 2 — the rail)
 export type PlatformHealth = { configured: boolean | null; live: boolean | null; error?: string };
 export const getConnectionHealth = () =>

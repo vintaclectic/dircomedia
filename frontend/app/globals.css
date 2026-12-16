@@ -170,3 +170,7 @@ img,video { max-width:100% }
 @media(prefers-reduced-motion:reduce) {
  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important }
 }
+@media(max-width:350px) {
+ .mast-tools { gap:6px }
+ .mast-settings { font-size:0; gap:0 }
+}

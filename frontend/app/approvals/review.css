@@ -10,6 +10,13 @@
 .rd-refresh {margin-left:auto;font-size:.84rem}
 .rd-link {display:inline-flex;text-decoration:underline;text-underline-offset:.23em;color:var(--accent);font-weight:600;font-size:.86rem;min-height:32px}
 .rd-link:hover,.rd-refresh:hover,.rd-pager button:hover,.rd-veto:hover {color:var(--ink)}
+.rd-shelves {display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.7rem}
+.rd-shelf {display:inline-flex;align-items:center;gap:.5rem;min-height:42px;padding:0 .85rem;border:1px solid var(--rule);border-radius:2px;background:none;color:var(--muted);font:inherit;font-size:.88rem;cursor:pointer}
+.rd-shelf:hover {color:var(--ink)}
+.rd-shelf[aria-pressed=true] {color:var(--ink);background:var(--sheet);border-color:var(--accent)}
+.rd-shelfnote {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1.2rem;margin-bottom:.9rem;color:var(--muted);font-size:.88rem;line-height:1.5}
+.rd-shelfnote p {margin:0;flex:1 1 16rem;max-width:68ch}
+.rd-clear {display:inline-flex;flex-wrap:wrap;gap:.6rem}
 .rd-workspace {display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.65fr);border-block:1px solid var(--rule);align-items:flex-start}
 .rd-index {padding-right:1rem}
 .rd-item {display:block;width:100%;text-align:left;cursor:pointer;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);padding:.78rem .8rem 1rem;overflow-wrap:anywhere}

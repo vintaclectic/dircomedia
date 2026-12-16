@@ -9,6 +9,33 @@ export const statusLabel: Record<BroadcastStatus, string> = {
   posted: "Reported posted", partial: "Partial delivery", failed: "Failed", vetoed: "Vetoed",
 };
 
+export type Shelf = "new" | "pick" | "hold" | "rest" | "unsent";
+
+export const shelfName: Record<Shelf, string> = {
+  new: "New", pick: "Worth posting", hold: "On hold", rest: "Everything else", unsent: "Never sent",
+};
+
+export const shelfHint: Record<Shelf, string> = {
+  new: "Drafts that arrived since the last sort.",
+  pick: "A short list sorted out of the backlog. Check each claim is still true before approving.",
+  hold: "The agent who wrote these asked to wait. Approving one sends it.",
+  rest: "Older, repeated or internal drafts. Clear them together when you are ready.",
+  unsent: "Approved before Nov 14, when a publisher fault stopped them going out. They will not send on their own.",
+};
+
+/** Sorting note left on a draft by the desk: results.desk = { shelf, note }. */
+export function deskNote(row: Broadcast): { shelf?: string; note?: string } {
+  const desk = row.results?.desk;
+  return desk && typeof desk === "object" ? desk as { shelf?: string; note?: string } : {};
+}
+
+export function shelfOf(row: Broadcast): Shelf {
+  if (row.status === "approved") return "unsent";
+  if (row.source === "worklog-hold") return "hold";
+  const shelf = deskNote(row).shelf;
+  return shelf === "pick" || shelf === "rest" ? shelf : "new";
+}
+
 export function channelName(name: string) {
   return ({ twitter: "X", reddit: "Reddit", youtube: "YouTube", tiktok: "TikTok" } as Record<string, string>)[name] || name;
 }

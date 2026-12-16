@@ -14,7 +14,7 @@ Circuit breakers (THE ACCOUNTS ARE THE ASSET):
 """
 import hashlib
 import uuid
-from datetime import datetime, timezone, time
+from datetime import datetime, timedelta, timezone, time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -25,12 +25,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import get_db
 from app.models.broadcast import Broadcast, BroadcastStatus
+from app.services.draft_triage import clean_copy, find_twin, internal_reason
 from app.workers.broadcast_tasks import broadcast_fanout_task
 
 router = APIRouter()
 
 TEXT_CAPABLE = ["twitter", "reddit", "discord", "telegram", "bluesky"]
 MEDIA_CAPABLE = ["twitter", "reddit", "discord", "telegram", "bluesky", "instagram", "tiktok", "youtube"]
+# Written by agents into journal rows, unseen by anyone: these get triaged on the way in.
+JOURNAL_SOURCES = {"worklog-tap", "worklog-hold"}
+TWIN_WINDOW_DAYS = 30
 FANNED_OUT = [BroadcastStatus.posting, BroadcastStatus.posted, BroadcastStatus.partial]
 
 
@@ -125,6 +129,33 @@ async def submit_broadcast(req: BroadcastIn, db: AsyncSession = Depends(get_db))
         if row:
             return row
 
+    if req.source in JOURNAL_SOURCES:
+        # 409 = terminal for the brain's spool: it records the reason and never retries.
+        req.mode = "approve-first"
+        req.body = clean_copy(req.body)
+        reason = internal_reason(req.body) if req.body else "nothing postable"
+        if reason:
+            raise HTTPException(status_code=409, detail=f"Not queued, reads as an internal note: {reason}.")
+        since = datetime.now(timezone.utc) - timedelta(days=TWIN_WINDOW_DAYS)
+        recent = await db.execute(
+            select(Broadcast).where(
+                Broadcast.project_slug == req.project,
+                Broadcast.status.notin_([BroadcastStatus.vetoed, BroadcastStatus.failed]),
+                Broadcast.created_at >= since,
+            ).order_by(Broadcast.created_at.desc())
+        )
+        twin = find_twin(req.body, recent.scalars().all(), lambda r: f"{r.title or ''} {r.body or ''}")
+        if twin is not None:
+            if (twin.source == "worklog-hold" and req.source == "worklog-tap"
+                    and twin.status == BroadcastStatus.pending_approval):
+                # The agent released its own hold: same draft, now free to approve.
+                twin.source, twin.body = "worklog-tap", req.body
+                twin.content_hash = _content_hash(twin.project_slug, twin.title, twin.body)
+                await db.commit()
+                await db.refresh(twin)
+                return twin
+            raise HTTPException(status_code=409, detail=f"Not queued, says the same as draft {twin.id}.")
+
     # Dedupe: identical content within the window is refused (unless vetoed/failed).
     chash = _content_hash(req.project, req.title, req.body)
     window_start = datetime.now(timezone.utc).timestamp() - settings.broadcast_dedupe_hours * 3600
@@ -171,6 +202,38 @@ async def list_pending(db: AsyncSession = Depends(get_db)):
         .order_by(Broadcast.created_at.desc())
     )
     return result.scalars().all()
+
+
+@router.get("/unsent", response_model=list[BroadcastOut])
+async def list_unsent(db: AsyncSession = Depends(get_db)):
+    """Approved over an hour ago and never picked up by the publisher."""
+    result = await db.execute(
+        select(Broadcast)
+        .where(Broadcast.status == BroadcastStatus.approved,
+               Broadcast.updated_at < datetime.now(timezone.utc) - timedelta(hours=1))
+        .order_by(Broadcast.created_at.desc())
+    )
+    return result.scalars().all()
+
+
+class VetoBatchIn(BaseModel):
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+@router.post("/veto-batch")
+async def veto_batch(req: VetoBatchIn, db: AsyncSession = Depends(get_db)):
+    """Owner clears a list in one go. Rows already sent or sending are left alone."""
+    result = await db.execute(
+        select(Broadcast).where(
+            Broadcast.id.in_(req.ids),
+            Broadcast.status.in_([BroadcastStatus.pending_approval, BroadcastStatus.approved]),
+        )
+    )
+    rows = result.scalars().all()
+    for row in rows:
+        row.status = BroadcastStatus.vetoed
+    await db.commit()
+    return {"vetoed": len(rows), "skipped": len(req.ids) - len(rows)}
 
 
 @router.get("/", response_model=list[BroadcastOut])

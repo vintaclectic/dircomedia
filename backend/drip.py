@@ -146,7 +146,7 @@ def main():
     if isinstance(pend, dict) and pend.get("_error"):
         print("pending fetch failed:", pend); return
     # Owner-reviewed campaign drafts are released only from the approvals desk.
-    pend = [b for b in pend if b.get("source") not in {"dirhaven-organic", "dirhaven-council"}]
+    pend = [b for b in pend if b.get("source") not in {"dirhaven-organic", "dirhaven-council", "worklog-hold"}]
     groups = {}
     for b in pend:
         groups.setdefault(product(b), []).append(b)

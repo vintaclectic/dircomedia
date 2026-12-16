@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, RefreshCw } from "lucide-react";
-import { listPendingBroadcasts, listBroadcasts, approveBroadcast, vetoBroadcast, getConnectionHealth, getBroadcast } from "@/lib/api";
+import { listPendingBroadcasts, listUnsentBroadcasts, listBroadcasts, approveBroadcast, vetoBroadcast, vetoBroadcasts, getConnectionHealth, getBroadcast } from "@/lib/api";
 import type { Broadcast } from "@/lib/types";
-import { BroadcastState, Delivery, channelName, draftName, localDate, projectName } from "./desk";
+import { BroadcastState, Delivery, channelName, deskNote, draftName, localDate, projectName, shelfHint, shelfName, shelfOf, type Shelf } from "./desk";
 import "./review.css";
 
 const PAGE_SIZE = 7;
+const SHELVES: Shelf[] = ["new", "pick", "hold", "rest", "unsent"];
 const getRecent = () => listBroadcasts(50);
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed. Please try again.";
 
@@ -40,6 +41,7 @@ function ManualCopy({ row }: { row: Broadcast }) {
 
 export default function ApprovalsPage() {
   const queue = useSWR("approval-pending", listPendingBroadcasts, { refreshInterval: 15000 });
+  const unsent = useSWR("approval-unsent", listUnsentBroadcasts, { refreshInterval: 60000 });
   const recent = useSWR("approval-recent", getRecent, { refreshInterval: 15000 });
   const health = useSWR("approval-health", getConnectionHealth, { refreshInterval: 120000, revalidateOnFocus: false });
   const [selected, setSelected] = useState("");
@@ -49,13 +51,18 @@ export default function ApprovalsPage() {
   const acting = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const pending = queue.data ?? [];
+  const [chosenShelf, setChosenShelf] = useState<Shelf | "">("");
+  const [clearing, setClearing] = useState(false);
+  const all = [...(queue.data ?? []), ...(unsent.data ?? [])];
+  const onShelf = (name: Shelf) => all.filter(item => shelfOf(item) === name);
+  const shelf: Shelf = chosenShelf || SHELVES.find(name => onShelf(name).length > 0) || "new";
+  const pending = onShelf(shelf);
   const selectedIndex = pending.findIndex(row => row.id === selected);
   const pageIndex = Math.min(page, Math.max(0, Math.ceil(pending.length / PAGE_SIZE) - 1));
   const row = selectedIndex >= 0 ? pending[selectedIndex] : pending[pageIndex * PAGE_SIZE];
   const [target, setTarget] = useState("");
   const [linkedId, setLinkedId] = useState("");
-  const linked = useSWR(linkedId && queue.data && !pending.some(item => item.id === linkedId)
+  const linked = useSWR(linkedId && queue.data && !all.some(item => item.id === linkedId)
     ? ["approval-detail", linkedId] : null, ([, id]) => getBroadcast(id));
   useEffect(() => {
     function readHash() {
@@ -68,8 +75,11 @@ export default function ApprovalsPage() {
   }, []);
   useEffect(() => {
     if (!target || !queue.data) return;
-    const index = queue.data.findIndex(item => item.id === target);
-    if (index >= 0) {
+    const found = queue.data.find(item => item.id === target);
+    if (found) {
+      const home = shelfOf(found);
+      const index = queue.data.filter(item => shelfOf(item) === home).findIndex(item => item.id === target);
+      setChosenShelf(home);
       setPage(Math.floor(index / PAGE_SIZE));
       setSelected(target);
     }
@@ -91,7 +101,26 @@ export default function ApprovalsPage() {
   const redditOnlyHeld = redditHeld && row?.platforms.length === 1;
 
   function choose(id: string) {
-    setSelected(id); setLinkedId(""); setConfirming(""); setError(""); setNotice("");
+    setSelected(id); setLinkedId(""); setConfirming(""); setClearing(false); setError(""); setNotice("");
+  }
+
+  function openShelf(name: Shelf) {
+    setChosenShelf(name); setPage(0); choose("");
+  }
+
+  async function clearShelf() {
+    if (acting.current) return;
+    acting.current = true;
+    setBusy("shelf"); setError(""); setNotice(""); setClearing(false);
+    try {
+      const { vetoed } = await vetoBroadcasts(pending.slice(0, 500).map(item => item.id));
+      setNotice(`${vetoed} ${vetoed === 1 ? "draft" : "drafts"} vetoed. Nothing was posted.`);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      await Promise.allSettled([queue.mutate(), unsent.mutate(), recent.mutate()]);
+      acting.current = false; setBusy(""); setPage(0); setSelected("");
+    }
   }
 
   async function act(item: Broadcast, action: "approve" | "veto") {
@@ -106,7 +135,7 @@ export default function ApprovalsPage() {
     } catch (e) {
       setError(message(e));
     } finally {
-      await Promise.allSettled([queue.mutate(), recent.mutate()]);
+      await Promise.allSettled([queue.mutate(), unsent.mutate(), recent.mutate()]);
       acting.current = false; setBusy("");
     }
   }
@@ -121,12 +150,24 @@ export default function ApprovalsPage() {
     {notice && <p role="status" className="rd-notice"><Check size={15}/>{notice}</p>}
     <section aria-labelledby="queue-title">
       <div className="rd-heading"><h2 id="queue-title" className="desk-section-title">Awaiting approval</h2>
-        {queue.data && <span className="rd-number">{pending.length}</span>}
-        <button className="rd-refresh" onClick={() => void Promise.allSettled([queue.mutate(), recent.mutate(), health.mutate()])}>
+        {queue.data && <span className="rd-number">{queue.data.length}</span>}
+        <button className="rd-refresh" onClick={() => void Promise.allSettled([queue.mutate(), unsent.mutate(), recent.mutate(), health.mutate()])}>
           <RefreshCw size={14}/> Refresh</button></div>
       {queue.error && <p role="alert" className="desk-error">Queue update failed. {message(queue.error)}</p>}
       {!queue.data && !queue.error && <p className="desk-empty" role="status">Loading the approval queue…</p>}
-      {queue.data && pending.length === 0 && <p className="desk-empty">The queue is clear.</p>}
+      {unsent.error && <p role="alert" className="desk-error">Never-sent drafts could not be loaded. {message(unsent.error)}</p>}
+      {queue.data && all.length > 0 && <div className="rd-shelves" role="group" aria-label="Filter drafts">
+        {SHELVES.filter(name => name === shelf || onShelf(name).length > 0).map(name =>
+          <button key={name} className="rd-shelf" aria-pressed={name === shelf} disabled={!!busy} onClick={() => openShelf(name)}>
+            {shelfName[name]} <span className="rd-number">{onShelf(name).length}</span></button>)}
+      </div>}
+      {queue.data && all.length > 0 && <div className="rd-shelfnote"><p>{shelfHint[shelf]}</p>
+        {pending.length > 1 && shelf !== "new" && shelf !== "pick" && (clearing
+          ? <span className="rd-clear"><button className="desk-button" disabled={!!busy} onClick={() => void clearShelf()}>Yes, veto all {pending.length}</button>
+              <button className="desk-button" onClick={() => setClearing(false)}>Keep them</button></span>
+          : <button className="desk-button" disabled={!!busy} onClick={() => setClearing(true)}>{busy === "shelf" ? "Clearing…" : `Veto all ${pending.length}`}</button>)}
+      </div>}
+      {queue.data && pending.length === 0 && <p className="desk-empty">{all.length ? "Nothing on this list." : "The queue is clear."}</p>}
       {row && <div className="rd-workspace">
         <nav className="rd-index" aria-label="Pending drafts">
           {pending.slice(pageIndex * PAGE_SIZE, (pageIndex + 1) * PAGE_SIZE).map(item =>
@@ -151,13 +192,15 @@ export default function ApprovalsPage() {
           <dl className="rd-metadata"><div><dt>Destination</dt><dd>{row.platforms.map(channelName).join(" · ") || "Unspecified"}</dd></div>
             <div><dt>Source</dt><dd>{row.source}</dd></div><div><dt>Submitted</dt><dd>{localDate(row.created_at)}</dd></div>
             <div><dt>Format</dt><dd>{row.kind} · {row.content_type}</dd></div></dl>
+          {deskNote(row).note && <p className="rd-small">{deskNote(row).note}</p>}
+          {shelf === "hold" && <p className="rd-warning">The agent marked this one on hold. Approve only if you are happy with it as it stands.</p>}
           {row.platforms.includes("reddit") && <ManualCopy row={row}/>}
           {redditHeld && <p className="rd-warning">{reddit?.error || "The latest connection check reports Reddit unavailable."} <Link href="/settings/connections" className="rd-link">Connections →</Link></p>}
           {confirming === row.id && <p className="rd-warning" role="status">Confirm to send this draft to the publisher for {row.platforms.map(channelName).join(", ")}.</p>}
           <div className="rd-actions">
-            <button className="desk-button primary" disabled={!!busy || redditOnlyHeld || !!queue.error} onClick={() =>
+            {row.status === "pending_approval" && <button className="desk-button primary" disabled={!!busy || redditOnlyHeld || !!queue.error} onClick={() =>
               confirming === row.id ? void act(row, "approve") : setConfirming(row.id)}>
-              {busy === row.id ? "Saving…" : confirming === row.id ? "Confirm approval" : "Approve draft"}</button>
+              {busy === row.id ? "Saving…" : confirming === row.id ? "Confirm approval" : "Approve draft"}</button>}
             {confirming === row.id && <button className="desk-button" onClick={() => setConfirming("")}>Back</button>}
             <button className="rd-veto" disabled={!!busy || !!queue.error} onClick={() => void act(row, "veto")}>Veto</button>
           </div>
