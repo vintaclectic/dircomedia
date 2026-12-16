@@ -52,3 +52,6 @@ MASTER_PASSWORD.txt
 # Celery beat runtime state — regenerated on start, never committed (ZBG52ZY)
 celerybeat-schedule
 backend/celerybeat-schedule
+
+# Auto-poster state (machine-local)
+backend/var/

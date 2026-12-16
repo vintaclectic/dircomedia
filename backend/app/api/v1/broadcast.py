@@ -12,6 +12,7 @@ Circuit breakers (THE ACCOUNTS ARE THE ASSET):
     BROADCAST_DEDUPE_HOURS
   - idempotency: same idempotency_key returns the existing row, never a double
 """
+import asyncio
 import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone, time
@@ -202,6 +203,28 @@ async def list_pending(db: AsyncSession = Depends(get_db)):
         .order_by(Broadcast.created_at.desc())
     )
     return result.scalars().all()
+
+
+class AutopilotIn(BaseModel):
+    on: bool
+
+
+@router.get("/autopilot")
+async def autopilot_status():
+    """What the auto-poster will do next, and what the last nightly analysis found."""
+    import autopilot
+    state = autopilot.load("state.json", {})
+    return {"on": bool(state.get("on")), "next": state.get("next"), "ready": state.get("ready"),
+            "alert": state.get("alert"), "report": autopilot.load("report.json", None)}
+
+
+@router.post("/autopilot")
+async def autopilot_switch(req: AutopilotIn):
+    """Owner switch. Off takes effect at once: the poster checks it before every step."""
+    import autopilot
+    if await asyncio.to_thread(autopilot.main, ["on" if req.on else "off"]) == "busy":
+        raise HTTPException(status_code=409, detail="The auto-poster is mid-step. Try again in a few seconds.")
+    return await autopilot_status()
 
 
 @router.get("/unsent", response_model=list[BroadcastOut])

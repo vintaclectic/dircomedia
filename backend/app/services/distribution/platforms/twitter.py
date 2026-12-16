@@ -234,6 +234,7 @@ class TwitterClient:
                         "retweet_count": pm.get("retweet_count", 0),
                         "quote_count": pm.get("quote_count", 0),
                         "impression_count": nm.get("impression_count", pm.get("impression_count", 0)),
+                        "clicks": nm.get("url_link_clicks", 0),
                         "created_at": t.get("created_at"),
                     }
         return out

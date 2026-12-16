@@ -188,6 +188,11 @@ export const approveBroadcast = (id: string) =>
 export const vetoBroadcast = (id: string) =>
   request<Broadcast>(`/api/v1/broadcast/${id}/veto`, { method: "POST" });
 
+export type Autopilot = { on: boolean; next: { id: string; at: string; text: string } | null; ready: number | null; alert: string | null };
+export const getAutopilot = () => request<Autopilot>("/api/v1/broadcast/autopilot");
+export const setAutopilot = (on: boolean) =>
+  request<Autopilot>("/api/v1/broadcast/autopilot", { method: "POST", body: JSON.stringify({ on }) });
+
 export const listUnsentBroadcasts = () =>
   request<Broadcast[]>("/api/v1/broadcast/unsent");
 

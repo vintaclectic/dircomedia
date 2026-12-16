@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, RefreshCw } from "lucide-react";
 import { listPendingBroadcasts, listUnsentBroadcasts, listBroadcasts, approveBroadcast, vetoBroadcast, vetoBroadcasts, getConnectionHealth, getBroadcast } from "@/lib/api";
 import type { Broadcast } from "@/lib/types";
+import AutopilotStrip from "./autopilot";
 import { BroadcastState, Delivery, channelName, deskNote, draftName, localDate, projectName, shelfHint, shelfName, shelfOf, type Shelf } from "./desk";
 import "./review.css";
 
@@ -155,6 +156,7 @@ export default function ApprovalsPage() {
           <RefreshCw size={14}/> Refresh</button></div>
       {queue.error && <p role="alert" className="desk-error">Queue update failed. {message(queue.error)}</p>}
       {!queue.data && !queue.error && <p className="desk-empty" role="status">Loading the approval queue…</p>}
+      <AutopilotStrip/>
       {unsent.error && <p role="alert" className="desk-error">Never-sent drafts could not be loaded. {message(unsent.error)}</p>}
       {queue.data && all.length > 0 && <div className="rd-shelves" role="group" aria-label="Filter drafts">
         {SHELVES.filter(name => name === shelf || onShelf(name).length > 0).map(name =>
