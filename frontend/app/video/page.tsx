@@ -53,7 +53,7 @@ export default function VideoPage() {
     display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
     width: "100%", padding: "13px 20px", borderRadius: 10, minHeight: 48,
     background: accent, border: `1px solid ${accent}`,
-    boxShadow: `inset 0 1px 0 rgba(43,39,30,0.15), 0 0 0 1px ${accent}44`,
+    boxShadow: `inset 0 1px 0 color-mix(in srgb,var(--ink) 15%,transparent), 0 0 0 1px ${accent}44`,
     color: "#fff", fontSize: 13, fontWeight: 600,
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.45 : 1, transition: "opacity 0.2s",
@@ -66,7 +66,7 @@ export default function VideoPage() {
       <div style={{
         position: "sticky", top: 0, zIndex: 20,
         background: "var(--paper)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
-        borderBottom: "1px solid rgba(43,39,30,0.06)",
+        borderBottom: "1px solid color-mix(in srgb,var(--ink) 6%,transparent)",
         padding: "18px 32px",
         display: "flex", alignItems: "flex-end", gap: 16,
       }}>
@@ -80,8 +80,8 @@ export default function VideoPage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
 
           {/* Upload recording */}
-          <div style={{ background: "var(--sheet)", border: "1px solid rgba(43,39,30,0.08)", borderRadius: 14, overflow: "hidden" }}>
-            <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid rgba(43,39,30,0.06)" }}>
+          <div style={{ background: "var(--sheet)", border: "1px solid color-mix(in srgb,var(--ink) 8%,transparent)", borderRadius: 14, overflow: "hidden" }}>
+            <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid color-mix(in srgb,var(--ink) 6%,transparent)" }}>
               <div style={{ ...mono9, marginBottom: 5 }}>Upload</div>
               <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 22, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em" }}>RECORDING</div>
             </div>
@@ -102,8 +102,8 @@ export default function VideoPage() {
                 onDrop={handleDrop}
                 style={{
                   borderRadius: 12,
-                  border: `2px dashed ${dragOver ? accent : "rgba(43,39,30,0.12)"}`,
-                  background: dragOver ? `${accent}0a` : "rgba(43,39,30,0.015)",
+                  border: `2px dashed ${dragOver ? accent : "color-mix(in srgb,var(--ink) 12%,transparent)"}`,
+                  background: dragOver ? `${accent}0a` : "color-mix(in srgb,var(--ink) 1.5%,transparent)",
                   padding: "40px 24px",
                   textAlign: "center",
                   transition: "all 0.2s",
@@ -117,8 +117,8 @@ export default function VideoPage() {
                   </>
                 ) : uploadResult ? (
                   <>
-                    <CheckCircle size={28} color="#246247" style={{ margin: "0 auto 12px" }} />
-                    <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "#246247", letterSpacing: "0.04em", marginBottom: 4 }}>UPLOADED</div>
+                    <CheckCircle size={28} color="var(--positive)" style={{ margin: "0 auto 12px" }} />
+                    <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "var(--positive)", letterSpacing: "0.04em", marginBottom: 4 }}>UPLOADED</div>
                     <div style={{ ...mono9 }}>Job · {uploadResult.job_id}</div>
                   </>
                 ) : (
@@ -128,13 +128,13 @@ export default function VideoPage() {
                   </>
                 )}
               </div>
-              {error && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "#9c2e23", padding: "9px 13px", borderRadius: 8, background: "rgba(255,59,71,0.07)", border: "1px solid rgba(255,59,71,0.22)" }}>{error}</div>}
+              {error && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "var(--danger)", padding: "9px 13px", borderRadius: 8, background: "rgba(255,59,71,0.07)", border: "1px solid rgba(255,59,71,0.22)" }}>{error}</div>}
             </div>
           </div>
 
           {/* Hype clip generator */}
-          <div style={{ background: "var(--sheet)", border: "1px solid rgba(43,39,30,0.08)", borderRadius: 14, overflow: "hidden" }}>
-            <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid rgba(43,39,30,0.06)" }}>
+          <div style={{ background: "var(--sheet)", border: "1px solid color-mix(in srgb,var(--ink) 8%,transparent)", borderRadius: 14, overflow: "hidden" }}>
+            <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid color-mix(in srgb,var(--ink) 6%,transparent)" }}>
               <div style={{ ...mono9, marginBottom: 5 }}>Generate</div>
               <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 22, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em" }}>HYPE CLIP</div>
             </div>
@@ -154,7 +154,7 @@ export default function VideoPage() {
                   rows={3}
                   style={{
                     width: "100%", boxSizing: "border-box",
-                    background: "rgba(43,39,30,0.03)", border: "1px solid rgba(43,39,30,0.09)",
+                    background: "color-mix(in srgb,var(--ink) 3%,transparent)", border: "1px solid color-mix(in srgb,var(--ink) 9%,transparent)",
                     borderRadius: 10, padding: "11px 14px", color: "var(--ink)", fontSize: 14, lineHeight: 1.6,
                     resize: "none", outline: "none", fontFamily: "var(--font-sans), sans-serif",
                   }}
@@ -168,8 +168,8 @@ export default function VideoPage() {
                     {[15, 30, 60].map(d => (
                       <button key={d} onClick={() => setDuration(d)} style={{
                         flex: 1, padding: "8px 6px", borderRadius: 8, minHeight: 36,
-                        background: duration === d ? `${accent}18` : "rgba(43,39,30,0.02)",
-                        border: `1px solid ${duration === d ? `${accent}55` : "rgba(43,39,30,0.07)"}`,
+                        background: duration === d ? `${accent}18` : "color-mix(in srgb,var(--ink) 2%,transparent)",
+                        border: `1px solid ${duration === d ? `${accent}55` : "color-mix(in srgb,var(--ink) 7%,transparent)"}`,
                         color: duration === d ? "var(--ink)" : "var(--muted)",
                         fontSize: 12, fontWeight: 500, cursor: "pointer", transition: "all 0.15s",
                       }}>{d}s</button>
@@ -182,8 +182,8 @@ export default function VideoPage() {
                     {STYLES.map(s => (
                       <button key={s} onClick={() => setStyle(s)} style={{
                         padding: "8px 10px", borderRadius: 8, minHeight: 36,
-                        background: style === s ? `${accent}18` : "rgba(43,39,30,0.02)",
-                        border: `1px solid ${style === s ? `${accent}55` : "rgba(43,39,30,0.07)"}`,
+                        background: style === s ? `${accent}18` : "color-mix(in srgb,var(--ink) 2%,transparent)",
+                        border: `1px solid ${style === s ? `${accent}55` : "color-mix(in srgb,var(--ink) 7%,transparent)"}`,
                         color: style === s ? "var(--ink)" : "var(--muted)",
                         fontSize: 11, cursor: "pointer", transition: "all 0.15s", textTransform: "capitalize",
                       }}>{s}</button>
@@ -199,19 +199,19 @@ export default function VideoPage() {
 
               {job && (
                 <div style={{ background: "rgba(0,221,136,0.06)", border: "1px solid rgba(0,221,136,0.25)", borderRadius: 10, padding: "14px 16px", display: "flex", alignItems: "center", gap: 10 }}>
-                  <CheckCircle size={16} color="#246247" />
+                  <CheckCircle size={16} color="var(--positive)" />
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#246247", marginBottom: 2 }}>Job queued</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--positive)", marginBottom: 2 }}>Job queued</div>
                     <div style={{ ...mono9, color: "var(--muted)" }}>{job.job_id}</div>
                   </div>
                 </div>
               )}
 
-              {error && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "#9c2e23", padding: "9px 13px", borderRadius: 8, background: "rgba(255,59,71,0.07)", border: "1px solid rgba(255,59,71,0.22)" }}>{error}</div>}
+              {error && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "var(--danger)", padding: "9px 13px", borderRadius: 8, background: "rgba(255,59,71,0.07)", border: "1px solid rgba(255,59,71,0.22)" }}>{error}</div>}
 
               <button onClick={generateClip} disabled={!description.trim() || loading} style={btnStyle(!description.trim() || loading)}>
                 {loading
-                  ? <><span style={{ width: 13, height: 13, border: "1.5px solid rgba(43,39,30,0.5)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite", flexShrink: 0 }} />Generating</>
+                  ? <><span style={{ width: 13, height: 13, border: "1.5px solid color-mix(in srgb,var(--ink) 50%,transparent)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite", flexShrink: 0 }} />Generating</>
                   : <><Sparkles size={14} /><span style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 14, letterSpacing: "0.04em" }}>GENERATE CLIP</span></>
                 }
               </button>

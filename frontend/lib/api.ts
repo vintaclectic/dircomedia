@@ -1,15 +1,18 @@
 import type {
   Project,
   Content,
-  Schedule,
-  AnalyticsSummary,
-  StrategyInsight,
   GenerateRequest,
   VideoJobOut,
   Broadcast,
   PlatformConnection,
   OAuthStartOut,
   OAuthTestOut,
+  LibraryPage,
+  HubStats,
+  CalendarData,
+  DailyPage,
+  Idea,
+  Post,
 } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || "";
@@ -34,6 +37,13 @@ function authHeaders(): Record<string, string> {
  * `status === 0` means the request never got an HTTP reply at all (DNS,
  * refused connection, offline, CORS) — the signature of a wrong API base.
  */
+function saidBy(body: string): string | null {
+  try {
+    const detail = JSON.parse(body).detail;
+    return typeof detail === "string" ? detail : null;
+  } catch { return null; }
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly path: string;
@@ -43,7 +53,7 @@ export class ApiError extends Error {
     super(
       status === 0
         ? `Couldn't reach the API (${path})`
-        : `API ${status} on ${path}${body ? `: ${body.slice(0, 300)}` : ""}`
+        : saidBy(body) ?? `API ${status} on ${path}${body ? `: ${body.slice(0, 300)}` : ""}`
     );
     this.name = "ApiError";
     this.status = status;
@@ -70,7 +80,7 @@ export class ApiError extends Error {
       return "The dashboard could not connect. The gateway may be down, or this build is pointed at the wrong API base.";
     if (this.status === 401 || this.status === 403)
       return "Sign in again to continue.";
-    return this.body ? this.body.slice(0, 300) : `HTTP ${this.status} from ${this.path}`;
+    return this.body ? saidBy(this.body) ?? this.body.slice(0, 300) : `HTTP ${this.status} from ${this.path}`;
   }
 }
 
@@ -163,14 +173,24 @@ export const postNow = (contentId: string, platforms?: string[]) =>
     body: JSON.stringify({ content_id: contentId, platforms }),
   });
 
-export const schedulePost = (contentId: string, scheduledAt: string, platforms?: string[]) =>
-  request<Schedule>("/api/v1/distribution/schedule", {
-    method: "POST",
-    body: JSON.stringify({ content_id: contentId, scheduled_at: scheduledAt, platforms }),
-  });
+// The calendar. A composer draft becomes a broadcast the first time it gets a time.
+export const getCalendar = () => request<CalendarData>("/api/v1/distribution/schedule");
+export const setSlot = (post: Pick<Post, "id" | "kind">, at: string, platforms?: string[]) =>
+  post.kind === "content"
+    ? request("/api/v1/distribution/schedule", { method: "POST", body: JSON.stringify({ content_id: post.id, scheduled_at: at, platforms }) })
+    : request(`/api/v1/distribution/schedule/${post.id}`, { method: "PUT", body: JSON.stringify({ at, platforms }) });
+export const clearSlot = (id: string) => request(`/api/v1/distribution/schedule/${id}`, { method: "DELETE" });
 
-export const listSchedules = (upcomingOnly = true) =>
-  request<Schedule[]>(`/api/v1/distribution/schedules?upcoming_only=${upcomingOnly}`);
+// Library and results
+export const getLibrary = (params: Record<string, string | number>) =>
+  request<LibraryPage>(`/api/v1/library/?${new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "").map(([k, v]) => [k, String(v)]))}`);
+export const getStats = (project = "") => request<HubStats>(`/api/v1/library/stats?project=${encodeURIComponent(project)}`);
+
+// Daily review
+export const getDaily = (day = "") => request<DailyPage>(`/api/v1/daily/?day=${encodeURIComponent(day)}`);
+export const rewriteDaily = () => request("/api/v1/daily/run", { method: "POST" });
+export const keepIdea = (day: string, id: string, body: { at?: string; text?: string }) =>
+  request<Idea>(`/api/v1/daily/${day}/ideas/${id}`, { method: "POST", body: JSON.stringify(body) });
 
 // Broadcast Spine (approve-first loop — council decree 2026-07-04)
 export const listPendingBroadcasts = () =>
@@ -240,13 +260,3 @@ export const refreshConnection = (platform: string) =>
 
 export const disconnectPlatform = (platform: string) =>
   request<{ disconnected: boolean }>(`/api/v1/oauth/${platform}`, { method: "DELETE" });
-
-// Analytics
-export const getProjectSummary = (slug: string) =>
-  request<AnalyticsSummary>(`/api/v1/analytics/summary/${slug}`);
-
-export const getStrategy = (slug: string) =>
-  request<StrategyInsight>(`/api/v1/analytics/strategy/${slug}`);
-
-export const collectAnalytics = (slug: string) =>
-  request(`/api/v1/analytics/collect/${slug}`, { method: "POST" });

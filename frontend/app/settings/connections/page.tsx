@@ -140,9 +140,9 @@ export default function ConnectionsDashboard() {
       {/* ── Stat row: three separate boxes in a wrapping flex row ── */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18, minWidth: 0 }}>
         {[
-          { label: "Healthy", value: healthy, color: "#246247", icon: ShieldCheck },
-          { label: "Expiring", value: soon, color: "#80500b", icon: RefreshCw },
-          { label: "Needs you", value: attention, color: attention > 0 ? "#9c2e23" : "var(--muted)", icon: AlertTriangle },
+          { label: "Healthy", value: healthy, color: "var(--positive)", icon: ShieldCheck },
+          { label: "Expiring", value: soon, color: "var(--warning)", icon: RefreshCw },
+          { label: "Needs you", value: attention, color: attention > 0 ? "var(--danger)" : "var(--muted)", icon: AlertTriangle },
         ].map(({ label, value, color, icon: Icon }) => (
           <div
             key={label}
@@ -154,8 +154,8 @@ export default function ConnectionsDashboard() {
               gap: 10,
               padding: "11px 13px",
               borderRadius: 12,
-              background: "rgba(43,39,30,0.035)",
-              border: "1px solid rgba(43,39,30,0.09)",
+              background: "color-mix(in srgb,var(--ink) 3.5%,transparent)",
+              border: "1px solid color-mix(in srgb,var(--ink) 9%,transparent)",
             }}
           >
             <Icon size={16} strokeWidth={1.9} style={{ flexShrink: 0, color }} />
@@ -178,7 +178,7 @@ export default function ConnectionsDashboard() {
             padding: "11px 13px", borderRadius: 11, marginBottom: 18,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,59,71,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,59,71,0.26)"}`,
-            color: notice.ok ? "#246247" : "#9c2e23",
+            color: notice.ok ? "var(--positive)" : "var(--danger)",
             fontSize: 12.5, lineHeight: 1.55, minWidth: 0, overflowWrap: "anywhere",
           }}
         >
@@ -283,7 +283,7 @@ export default function ConnectionsDashboard() {
                 killing ? (
                   <p
                     style={{
-                      margin: 0, fontSize: 11.5, lineHeight: 1.55, color: "#9c2e23",
+                      margin: 0, fontSize: 11.5, lineHeight: 1.55, color: "var(--danger)",
                       overflowWrap: "anywhere", minWidth: 0,
                     }}
                   >

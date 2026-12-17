@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 import type { Broadcast, BroadcastStatus } from "@/lib/types";
 
 export const statusLabel: Record<BroadcastStatus, string> = {
-  pending_approval: "Awaiting approval", approved: "Queued", posting: "Sending",
+  pending_approval: "Awaiting approval", scheduled: "Scheduled", approved: "Queued", posting: "Sending",
   posted: "Reported posted", partial: "Partial delivery", failed: "Failed", vetoed: "Vetoed",
 };
 

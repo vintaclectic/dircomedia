@@ -19,7 +19,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         position: "relative",
         borderRadius: 14,
         overflow: "hidden",
-        background: variant === "solid" ? "#0d0d1a" : "rgba(255,255,255,0.035)",
+        background: variant === "solid" ? "var(--sheet)" : "rgba(255,255,255,0.035)",
         border: variant === "outline" ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(255,255,255,0.09)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",

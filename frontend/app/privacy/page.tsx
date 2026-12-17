@@ -5,7 +5,7 @@ export default function PrivacyPage() {
     h1: { fontFamily: "var(--font-display), sans-serif", fontSize: 48, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 40 },
     h2: { fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 12, marginTop: 36 },
     p: { fontSize: 14, color: "var(--muted)", lineHeight: 1.8, marginBottom: 16 },
-    divider: { height: 1, background: "rgba(43,39,30,0.06)", margin: "40px 0" },
+    divider: { height: 1, background: "color-mix(in srgb,var(--ink) 6%,transparent)", margin: "40px 0" },
   };
 
   return (
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       <p style={s.p}>Access tokens are used exclusively to publish content to your connected social media accounts. We do not sell, share, or transfer your data or tokens to any third party. Tokens are stored locally on your server and are never transmitted to external services other than the respective platform APIs.</p>
 
       <div style={s.h2}>TIKTOK DATA</div>
-      <p style={s.p}>When you connect your TikTok account, we access the following scopes: <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, color: "var(--secondary)", background: "rgba(43,39,30,0.06)", padding: "1px 6px", borderRadius: 4 }}>user.info.basic</code> and <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, color: "var(--secondary)", background: "rgba(43,39,30,0.06)", padding: "1px 6px", borderRadius: 4 }}>video.upload</code>. This data is used only to authenticate your account and upload video content you explicitly approve for posting. We do not access your TikTok followers, messages, or any data beyond what is required for video posting.</p>
+      <p style={s.p}>When you connect your TikTok account, we access the following scopes: <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, color: "var(--secondary)", background: "color-mix(in srgb,var(--ink) 6%,transparent)", padding: "1px 6px", borderRadius: 4 }}>user.info.basic</code> and <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, color: "var(--secondary)", background: "color-mix(in srgb,var(--ink) 6%,transparent)", padding: "1px 6px", borderRadius: 4 }}>video.upload</code>. This data is used only to authenticate your account and upload video content you explicitly approve for posting. We do not access your TikTok followers, messages, or any data beyond what is required for video posting.</p>
 
       <div style={s.h2}>DATA RETENTION</div>
       <p style={s.p}>Access tokens are stored in a local environment configuration file on your own server. You may revoke access at any time by disconnecting the app from your platform's developer settings or by deleting the token from the Settings page.</p>

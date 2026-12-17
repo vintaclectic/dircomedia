@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import { listBroadcasts } from "@/lib/api";
-import { BroadcastState, Delivery, OpenDraft, draftName, localDate, projectName } from "../approvals/desk";
+import { BroadcastState, Delivery, OpenDraft, draftName, localDate, projectName } from "../../approvals/desk";
 
 const readCouncil = async () => (await listBroadcasts(200)).filter(row => row.source === "dirhaven-council");
 

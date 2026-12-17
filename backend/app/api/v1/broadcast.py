@@ -19,8 +19,9 @@ from datetime import datetime, timedelta, timezone, time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from kombu.exceptions import OperationalError
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -96,8 +97,9 @@ async def _fanout_guard(db: AsyncSession) -> None:
     day_start = datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
     result = await db.execute(
         select(func.count()).select_from(Broadcast).where(
-            Broadcast.status.in_(FANNED_OUT),
-            Broadcast.created_at >= day_start,
+            # By when it went out. Counting by draft date let any number of older drafts past the cap.
+            Broadcast.status.in_(FANNED_OUT + [BroadcastStatus.approved]),
+            Broadcast.updated_at >= day_start,
         )
     )
     if (result.scalar() or 0) >= settings.broadcast_daily_cap:
@@ -110,10 +112,29 @@ async def _fanout_guard(db: AsyncSession) -> None:
 async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
     if set(broadcast.platforms or []) == {"reddit"} and not settings.reddit_commercial_api_approved:
         raise HTTPException(423, "Written commercial approval from Reddit is pending. Draft preserved.")
+    if not broadcast.media_url and broadcast.platforms and set(broadcast.platforms) <= {"instagram", "tiktok", "youtube"}:
+        raise HTTPException(422, "This one needs its video or image before it can be posted.")
     await _fanout_guard(db)
-    broadcast.status = BroadcastStatus.approved
+    # Claim it in one statement, so two clicks or a click and the clock cannot both send it.
+    previous_status = broadcast.status
+    claimed = await db.execute(
+        update(Broadcast).where(Broadcast.id == broadcast.id, Broadcast.status.in_(
+            [BroadcastStatus.pending_approval, BroadcastStatus.scheduled])).values(status=BroadcastStatus.approved))
+    if claimed.rowcount != 1:
+        raise HTTPException(409, "This post is already on its way.")
     await db.commit()
-    broadcast_fanout_task.delay(str(broadcast.id))
+    await db.refresh(broadcast)
+    try:
+        broadcast_fanout_task.delay(str(broadcast.id))
+    except OperationalError as exc:
+        # A broker outage must not consume the appointment. A worker that
+        # already acquired the broadcast owns its outcome, even on a lost ack.
+        restored = await db.execute(update(Broadcast).where(
+            Broadcast.id == broadcast.id, Broadcast.status == BroadcastStatus.approved,
+        ).values(status=previous_status))
+        await db.commit()
+        if restored.rowcount:
+            raise HTTPException(503, "Publisher queue unavailable. The post is still waiting.") from exc
 
 
 @router.post("/", response_model=BroadcastOut)

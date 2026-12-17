@@ -8,6 +8,7 @@ celery_app = Celery(
     backend=settings.celery_result_backend,
     include=[
         "app.workers.content_tasks",
+        "app.workers.daily_tasks",
         "app.workers.video_tasks",
         "app.workers.distribution_tasks",
         "app.workers.broadcast_tasks",
@@ -32,6 +33,7 @@ celery_app.conf.update(
         "app.workers.broadcast_tasks.*": {"queue": "distribution"},
         "app.workers.guardian_tasks.*": {"queue": "distribution"},
         "app.workers.persistence_tasks.*": {"queue": "content"},
+        "app.workers.daily_tasks.*": {"queue": "content"},
         "app.workers.content_tasks.*": {"queue": "content"},
         "kick_youtube_pipeline.*": {"queue": "video"},  # heavy downloads + uploads
     },
@@ -43,6 +45,12 @@ celery_app.conf.update(
         "process-scheduled-posts": {
             "task": "app.workers.distribution_tasks.process_due_schedules",
             "schedule": 60.0,
+        },
+        # Makes the review once 9pm New York has passed, then retries only what is unsent.
+        "daily-review": {
+            "task": "app.workers.daily_tasks.daily_review",
+            "schedule": 600.0,
+            "options": {"expires": 540},
         },
         # ── Phase 3 guardians (council decree 2026-07-04) ──
         "guardian-health-watch": {

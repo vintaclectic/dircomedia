@@ -34,7 +34,7 @@ def _run_async(coro):
 def broadcast_fanout_task(self, broadcast_id: str):
     async def _run():
         import uuid
-        from sqlalchemy import select
+        from sqlalchemy import select, update
 
         from app.config import settings
         from app.database import AsyncSessionLocal
@@ -55,6 +55,14 @@ def broadcast_fanout_task(self, broadcast_id: str):
             if broadcast.status != BroadcastStatus.approved:
                 return {"skipped": broadcast.status.value}
 
+            # Reserve delivery before network I/O. Two workers may both have
+            # loaded an approved row if the broker redelivered a message.
+            claimed = await db.execute(update(Broadcast).where(
+                Broadcast.id == broadcast.id, Broadcast.status == BroadcastStatus.approved,
+            ).values(status=BroadcastStatus.posting))
+            if claimed.rowcount != 1:
+                return {"skipped": "already claimed"}
+
             # Hard gate even at the worker: the kill switch stops in-flight work.
             if settings.broadcast_kill_switch:
                 broadcast.status = BroadcastStatus.failed
@@ -62,7 +70,6 @@ def broadcast_fanout_task(self, broadcast_id: str):
                 await db.commit()
                 return {"error": "kill_switch"}
 
-            broadcast.status = BroadcastStatus.posting
             await db.commit()
 
             text = "\n\n".join(p for p in [broadcast.title, broadcast.body] if p).strip()
@@ -129,6 +136,11 @@ def broadcast_fanout_task(self, broadcast_id: str):
             else:
                 broadcast.status = BroadcastStatus.failed
                 broadcast.error = "; ".join(f"{p}: {results[p].get('error')}" for p in failed)[:2000]
+            if (broadcast.idempotency_key or "").startswith("content:"):
+                from app.models.content import Content, ContentStatus
+                source = await db.get(Content, uuid.UUID(broadcast.idempotency_key.split(":", 1)[1]))
+                if source:
+                    source.status = ContentStatus.posted if succeeded else ContentStatus.failed
             await db.commit()
 
             # Status callback to the brain (best-effort, never blocks the result).

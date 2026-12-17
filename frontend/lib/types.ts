@@ -89,32 +89,6 @@ export interface Content {
   created_at: string;
 }
 
-export interface Schedule {
-  id: string;
-  content_id: string;
-  scheduled_at: string;
-  is_posted: boolean;
-  platforms: Platform[];
-  created_at: string;
-}
-
-export interface AnalyticsSummary {
-  project_slug: string;
-  total_impressions: number;
-  total_likes: number;
-  avg_engagement_rate: number;
-  top_platform: string;
-  content_count: number;
-}
-
-export interface StrategyInsight {
-  project_slug: string;
-  insights: string[];
-  recommended_content_types: ContentType[];
-  recommended_posting_times: Record<string, string[]>;
-  best_platforms: Platform[];
-}
-
 export interface GenerateRequest {
   project_slug: string;
   content_type: ContentType;
@@ -133,6 +107,7 @@ export interface VideoJobOut {
 // ── Broadcast Spine (council decree 2026-07-04, Phase 1) ──
 export type BroadcastStatus =
   | "pending_approval"
+  | "scheduled"
   | "approved"
   | "posting"
   | "posted"
@@ -156,4 +131,117 @@ export interface Broadcast {
   error: string | null;
   created_at: string;
   updated_at: string | null;
+}
+
+// ── The hub: one shape for every post, the calendar, and the daily review ──
+export type Metrics = { views: number; clicks: number; likes: number; replies: number; reposts: number };
+export type PostState = "waiting" | "held" | "scheduled" | "queued" | "live" | "failed" | "vetoed" | "draft" | "ready";
+
+export interface Post {
+  id: string;
+  kind: "broadcast" | "content";
+  project: string;
+  project_name: string;
+  title: string | null;
+  body: string | null;
+  media_url: string | null;
+  format: string;
+  status: PostState;
+  source: string;
+  platforms: string[];
+  live: Record<string, string>;
+  failed: Record<string, string>;
+  created_at: string;
+  posted_at: string | null;
+  due_at: string | null;
+  note: string | null;
+  metrics: Metrics | null;
+}
+
+export interface LibraryPage {
+  total: number;
+  offset: number;
+  items: Post[];
+  counts: { project: Record<string, number>; status: Record<string, number>; channel: Record<string, number> };
+  names: Record<string, string>;
+  stats: Metrics & { live: number; measured: number };
+  measured_at: string | null;
+}
+
+export interface HubStats {
+  totals: Metrics & { live: number; measured: number; median_views: number | null };
+  weeks: { week: string; posts: number; views: number; clicks: number }[];
+  hours: { hour: number; posts: number; median_views: number | null }[];
+  projects: { project: string; name: string; posts: number; views: number; clicks: number; likes: number; median_views: number }[];
+  top: Post[];
+  site: { updated: string | null; channels: Record<string, number> | null; signups_x: number | null };
+  measured_at: string | null;
+}
+
+export type AutoNext = { id: string; at: string; text: string };
+
+export interface CalendarData {
+  scheduled: Post[];
+  missed: Post[];
+  posted: Post[];
+  auto: { on: boolean; next: AutoNext | null; alert: string | null };
+  hours: Record<string, number>;
+  open_times: { at: string; score: number }[];
+  channels: string[];
+  checked_at: string | null;
+  running: boolean;
+}
+
+export interface Idea {
+  id: string;
+  kind: "x" | "reddit" | "reel";
+  project: string;
+  project_name: string;
+  text: string;
+  title?: string;
+  community?: string | null;
+  shots?: string[];
+  voiceover?: string;
+  tiktok?: string;
+  seconds?: number;
+  used: { id: string; at: string | null } | null;
+}
+
+export interface Brief {
+  day: string;
+  made_at: string;
+  model: string | null;
+  headline: string;
+  recap: string;
+  shipped: { project: string; name: string; rows: number; finished: number; public: string[]; other: string[] }[];
+  numbers: {
+    totals: Metrics;
+    measured: number;
+    change: Metrics | null;
+    posted: Pick<Post, "id" | "project" | "project_name" | "body" | "live" | "failed" | "metrics">[];
+    waiting: number;
+    scheduled: number;
+    failed: number;
+    usual_views: { low: number; mid: number; high: number; posts: number } | null;
+  };
+  ideas: Idea[];
+  angles: Record<string, string>;
+  forecast: {
+    day: string;
+    do: { project: string; name: string; do: string }[];
+    plan: { at: string; score: number; idea: string; project: string }[];
+    already: { id: string; at: string; project_name: string; body: string | null }[];
+    auto: AutoNext | null;
+    hours: Record<string, number>;
+  };
+  notes: string[];
+}
+
+export type Receipt = { ok: boolean; why?: string; at?: string };
+export interface DailyPage {
+  brief: Brief | null;
+  delivery: { telegram?: Receipt; email?: Receipt; tries?: number } | null;
+  writing: boolean;
+  hour: number;
+  days: { day: string; headline: string }[];
 }

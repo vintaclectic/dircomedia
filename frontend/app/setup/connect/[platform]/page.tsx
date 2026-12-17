@@ -52,8 +52,8 @@ function Section({
         gap: 14,
         padding: 16,
         borderRadius: 14,
-        background: "rgba(43,39,30,0.03)",
-        border: "1px solid rgba(43,39,30,0.08)",
+        background: "color-mix(in srgb,var(--ink) 3%,transparent)",
+        border: "1px solid color-mix(in srgb,var(--ink) 8%,transparent)",
         minWidth: 0,
         overflow: "hidden",
       }}
@@ -263,7 +263,7 @@ export default function PlatformSetupPage() {
             borderRadius: 11,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,59,71,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,59,71,0.26)"}`,
-            color: notice.ok ? "#246247" : "#9c2e23",
+            color: notice.ok ? "var(--positive)" : "var(--danger)",
             fontSize: 12.5,
             lineHeight: 1.55,
             minWidth: 0,
@@ -330,7 +330,7 @@ export default function PlatformSetupPage() {
                   justifyContent: "center",
                   background: "rgba(0,85,255,0.14)",
                   border: "1px solid rgba(0,85,255,0.32)",
-                  color: "#285285",
+                  color: "var(--info)",
                   fontFamily: "var(--font-mono), monospace",
                   fontSize: 11,
                 }}
@@ -390,7 +390,7 @@ export default function PlatformSetupPage() {
               borderRadius: 10,
               background: "rgba(0,221,136,0.07)",
               border: "1px solid rgba(0,221,136,0.24)",
-              color: "#246247",
+              color: "var(--positive)",
               fontSize: 12.5,
               minWidth: 0,
               overflowWrap: "anywhere",
@@ -433,7 +433,7 @@ export default function PlatformSetupPage() {
               borderRadius: 10,
               border: "1px solid rgba(0,85,255,0.5)",
               background: "rgba(0,85,255,0.18)",
-              color: "#285285",
+              color: "var(--info)",
               fontSize: 13,
               fontWeight: 600,
               cursor: busy ? "wait" : "pointer",
@@ -461,9 +461,9 @@ export default function PlatformSetupPage() {
               minHeight: 48,
               padding: "0 18px",
               borderRadius: 11,
-              border: `1px solid ${conn.app_configured ? "rgba(0,221,136,0.45)" : "rgba(43,39,30,0.1)"}`,
-              background: conn.app_configured ? "rgba(0,221,136,0.14)" : "rgba(43,39,30,0.03)",
-              color: conn.app_configured ? "#246247" : "var(--muted)",
+              border: `1px solid ${conn.app_configured ? "rgba(0,221,136,0.45)" : "color-mix(in srgb,var(--ink) 10%,transparent)"}`,
+              background: conn.app_configured ? "rgba(0,221,136,0.14)" : "color-mix(in srgb,var(--ink) 3%,transparent)",
+              color: conn.app_configured ? "var(--positive)" : "var(--muted)",
               fontSize: 14,
               fontWeight: 600,
               letterSpacing: "-0.01em",
@@ -525,7 +525,7 @@ export default function PlatformSetupPage() {
               borderRadius: 11,
               border: "1px solid rgba(0,221,136,0.45)",
               background: "rgba(0,221,136,0.14)",
-              color: "#246247",
+              color: "var(--positive)",
               fontSize: 14,
               fontWeight: 600,
               cursor: busy === "save-token" ? "wait" : "pointer",
@@ -547,7 +547,7 @@ export default function PlatformSetupPage() {
               overflowWrap: "anywhere",
             }}
           >
-            <ShieldCheck size={13} strokeWidth={1.9} style={{ flexShrink: 0, color: "#246247" }} />
+            <ShieldCheck size={13} strokeWidth={1.9} style={{ flexShrink: 0, color: "var(--positive)" }} />
             <span style={{ minWidth: 0 }}>
               Encrypted with Fernet before storage. Never logged, never sent to the browser again.
             </span>

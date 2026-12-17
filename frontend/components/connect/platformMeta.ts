@@ -30,7 +30,7 @@ export interface PlatformMeta {
 export const PLATFORM_META: Record<ConnectPlatform, PlatformMeta> = {
   twitter: {
     label: "X",
-    color: "#26251f",
+    color: "var(--ink)",
     glyph: "X",
     blurb: "Highest-velocity rail. Post, reply, and thread from DirCoMedia.",
     steps: [
@@ -203,11 +203,11 @@ export const STATUS_META: Record<
   ConnectionStatus,
   { label: string; color: string; cta: string; short: string }
 > = {
-  connected:       { label: "Connected",    color: "#246247", cta: "Manage",    short: "OK" },
-  expiring:        { label: "Expiring soon", color: "#80500b", cta: "Refresh",   short: "SOON" },
-  expired:         { label: "Expired",      color: "#9c2e23", cta: "Reconnect", short: "DEAD" },
-  needs_reconnect: { label: "Action needed", color: "#9c2e23", cta: "Reconnect", short: "FIX" },
-  disconnected:    { label: "Not connected", color: "#56565f", cta: "Connect",   short: "—" },
+  connected:       { label: "Connected",    color: "var(--positive)", cta: "Manage",    short: "OK" },
+  expiring:        { label: "Expiring soon", color: "var(--warning)", cta: "Refresh",   short: "SOON" },
+  expired:         { label: "Expired",      color: "var(--danger)", cta: "Reconnect", short: "DEAD" },
+  needs_reconnect: { label: "Action needed", color: "var(--danger)", cta: "Reconnect", short: "FIX" },
+  disconnected:    { label: "Not connected", color: "var(--muted)", cta: "Connect",   short: "—" },
 };
 
 /** Human countdown. Deliberately coarse above a day — a live seconds ticker on

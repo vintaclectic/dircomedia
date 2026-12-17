@@ -8,7 +8,7 @@ from app.config import settings
 # a model that isn't imported is a table that never gets created.
 from app.models import credential as _credential_models  # noqa: F401
 from app.core.auth import require_owner
-from app.api.v1 import content, video, distribution, analytics, projects, settings as settings_api, broadcast, oauth
+from app.api.v1 import content, video, distribution, analytics, projects, settings as settings_api, broadcast, oauth, library, daily
 
 
 @asynccontextmanager
@@ -65,6 +65,8 @@ app.include_router(content.router, prefix="/api/v1/content", tags=["content"], d
 app.include_router(video.router, prefix="/api/v1/video", tags=["video"], dependencies=OWNER)
 app.include_router(distribution.router, prefix="/api/v1/distribution", tags=["distribution"], dependencies=OWNER)
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"], dependencies=OWNER)
+app.include_router(library.router, prefix="/api/v1/library", tags=["library"], dependencies=OWNER)
+app.include_router(daily.router, prefix="/api/v1/daily", tags=["daily"], dependencies=OWNER)
 app.include_router(settings_api.router, prefix="/api/v1/settings", tags=["settings"], dependencies=OWNER)
 app.include_router(broadcast.router, prefix="/api/v1/broadcast", tags=["broadcast"], dependencies=OWNER)
 app.include_router(oauth.router, prefix="/api/v1/oauth", tags=["oauth"], dependencies=OWNER)

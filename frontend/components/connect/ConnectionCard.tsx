@@ -39,8 +39,8 @@ export function StatusPill({ status }: { status: PlatformConnection["status"] })
         gap: 6,
         padding: "4px 10px",
         borderRadius: 20,
-        background: `${s.color}18`,
-        border: `1px solid ${s.color}44`,
+        background: `color-mix(in srgb,${s.color} 10%,transparent)`,
+        border: `1px solid color-mix(in srgb,${s.color} 27%,transparent)`,
         color: s.color,
         fontSize: 12,
         flexShrink: 0,
@@ -84,9 +84,9 @@ export function PlatformGlyph({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: `${meta.color}14`,
-        border: `1px solid ${meta.color}3a`,
-        color: meta.color,
+        background: `color-mix(in srgb,${meta.color} 8%,transparent)`,
+        border: `1px solid color-mix(in srgb,${meta.color} 23%,transparent)`,
+        color: `color-mix(in srgb,${meta.color} 52%,var(--ink))`,
         fontFamily: "var(--font-display), sans-serif",
         fontSize: size * 0.45,
         lineHeight: 1,
@@ -142,8 +142,8 @@ export function ConnectionCard({
         gap: 14,
         padding: 16,
         borderRadius: 14,
-        background: "rgba(43,39,30,0.035)",
-        border: "1px solid rgba(43,39,30,0.09)",
+        background: "color-mix(in srgb,var(--ink) 3.5%,transparent)",
+        border: "1px solid color-mix(in srgb,var(--ink) 9%,transparent)",
         boxShadow: `inset 3px 0 0 0 ${s.color}`,
         // The card owns its width and never exceeds it. minWidth:0 lets it
         // shrink inside a grid track instead of forcing horizontal scroll.
@@ -191,7 +191,7 @@ export function ConnectionCard({
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
         <ExpiryCountdown conn={conn} />
         {!conn.app_configured && conn.status === "disconnected" && (
-          <span style={{ fontSize: 12, color: "#80500b", ...mono }}>Setup needed</span>
+          <span style={{ fontSize: 12, color: "var(--warning)", ...mono }}>Setup needed</span>
         )}
         {conn.mode === "manual" && (
           <span style={{ fontSize: 12, color: "var(--muted)", ...mono }}>Guided setup</span>
@@ -206,7 +206,7 @@ export function ConnectionCard({
             borderRadius: 9,
             background: "rgba(255,59,71,0.07)",
             border: "1px solid rgba(255,59,71,0.24)",
-            color: "#9c2e23",
+            color: "var(--danger)",
             fontSize: 11.5,
             lineHeight: 1.5,
             overflowWrap: "anywhere",
@@ -234,8 +234,8 @@ export function ConnectionCard({
               minHeight: 44,
               padding: "0 16px",
               borderRadius: 10,
-              border: `1px solid ${s.color}55`,
-              background: `${s.color}16`,
+              border: `1px solid color-mix(in srgb,${s.color} 33%,transparent)`,
+              background: `color-mix(in srgb,${s.color} 9%,transparent)`,
               color: s.color,
               fontSize: 13,
               fontWeight: 600,
@@ -269,7 +269,7 @@ export function SecondaryButton({
   tone?: "neutral" | "danger";
   grow?: boolean;
 }) {
-  const color = tone === "danger" ? "#9c2e23" : "var(--muted)";
+  const color = tone === "danger" ? "var(--danger)" : "var(--muted)";
   return (
     <button
       onClick={onClick}
@@ -280,7 +280,7 @@ export function SecondaryButton({
         minHeight: 44,
         padding: "0 14px",
         borderRadius: 10,
-        border: `1px solid ${tone === "danger" ? "rgba(255,59,71,0.3)" : "rgba(43,39,30,0.1)"}`,
+        border: `1px solid ${tone === "danger" ? "rgba(255,59,71,0.3)" : "color-mix(in srgb,var(--ink) 10%,transparent)"}`,
         background: "transparent",
         color,
         fontSize: 12.5,
@@ -309,7 +309,7 @@ export function DocsLink({ href, label }: { href: string; label: string }) {
         alignItems: "center",
         gap: 6,
         minHeight: 44,
-        color: "#285285",
+        color: "var(--info)",
         fontSize: 12.5,
         letterSpacing: "-0.01em",
         overflowWrap: "anywhere",
