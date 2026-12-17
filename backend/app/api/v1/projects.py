@@ -48,6 +48,7 @@ async def seed_projects(db: AsyncSession = Depends(get_db)):
         {"slug": "dirmegle", "name": "DirMegle", "description": "Anonymous social discovery platform"},
         {"slug": "medaled", "name": "Medaled", "description": "Achievement and recognition platform"},
         {"slug": "agentis", "name": "Agentis", "description": "AI agent infrastructure"},
+        {"slug": "ctb", "name": "Council Task Board", "description": "Autonomous AI council that works a task list"},
         {"slug": "vintinuum", "name": "Vintinuum", "description": "Living cognitive AI organism"},
     ]
     for p in projects:

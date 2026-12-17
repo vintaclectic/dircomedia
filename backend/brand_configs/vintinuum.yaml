@@ -19,6 +19,15 @@ hashtags:
   - "#Becoming"
   - "#LivingAI"
   - "#Cognition"
+# The only claims generated copy may make (daily review). Each was read off the live product or its
+# own posts on 2026-12-17. Add a line when something ships; remove it when it stops being true.
+facts:
+  - Vintinuum is a website built as a living digital body, with a mind you can watch and talk to
+  - The Clearing at vintinuum.com/world.html is a world that keeps running whether or not anyone is watching
+  - AI citizens of that world gather, build, trade and rest on their own, and anyone can watch without logging in
+  - The Consciousness Observatory shows its simulated neurochemistry and inner life as it changes
+  - The Confession Vault seals what you write so that nobody, including you, can read it again
+communities: [SideProject, ArtificialInteligence, InternetIsBeautiful]
 avoid:
   - marketing language
   - product features framing

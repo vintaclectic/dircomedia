@@ -29,11 +29,9 @@ still ship valid metadata. A dead SEO model must not cost Vinta a publish.
 from __future__ import annotations
 
 import json
-import os
 import re
 from typing import Optional
 
-from app.config import settings
 from app.services.content_engine.brand_voice import load_brand_voice
 
 # ── Hard limits straight from the YouTube Data API v3 contract ───────────────
@@ -147,44 +145,10 @@ class YouTubeSEO:
         "viewer costs more than a lost click. Always return valid JSON only."
     )
 
-    def __init__(self):
-        self._or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-        self._use_or = bool(self._or_key)
-        self._hermes = os.environ.get("HERMES_MODEL", "nousresearch/hermes-4-70b").strip()
-        self._oai = None
-        self._anthropic = None
-
-    # ── provider-agnostic completion (mirrors ContentGenerator._complete) ────
     async def _complete(self, prompt: str, max_tokens: int = 1200) -> str:
-        if self._use_or:
-            if self._oai is None:
-                from openai import AsyncOpenAI
-                self._oai = AsyncOpenAI(
-                    api_key=self._or_key, base_url="https://openrouter.ai/api/v1"
-                )
-            r = await self._oai.chat.completions.create(
-                model=self._hermes,
-                max_tokens=max_tokens,
-                messages=[
-                    {"role": "system", "content": self.SYSTEM},
-                    {"role": "user", "content": prompt},
-                ],
-            )
-            text = r.choices[0].message.content or ""
-        else:
-            if self._anthropic is None:
-                import anthropic
-                self._anthropic = anthropic.AsyncAnthropic(
-                    api_key=settings.anthropic_api_key
-                )
-            r = await self._anthropic.messages.create(
-                model=settings.content_text_model,
-                max_tokens=max_tokens,
-                system=self.SYSTEM,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            text = r.content[0].text
-        return re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.I).strip()
+        from app.services import llm
+        text, self.used = await llm.complete(self.SYSTEM, prompt, max_tokens)
+        return text
 
     def _prompt(
         self,
@@ -289,7 +253,7 @@ Return ONLY this JSON, no prose around it:
             if not match:
                 raise ValueError("no JSON in SEO model response")
             data = json.loads(match.group())
-            generated_by = "hermes" if self._use_or else settings.content_text_model
+            generated_by = getattr(self, "used", "model")
         except Exception as exc:  # noqa: BLE001 — degrade, never block the upload
             out = self._heuristic(brand=brand, topic=topic, body=body)
             out["seo_error"] = str(exc)[:200]

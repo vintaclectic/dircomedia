@@ -129,6 +129,11 @@ def broadcast_fanout_task(self, broadcast_id: str):
             else:
                 broadcast.status = BroadcastStatus.failed
                 broadcast.error = "; ".join(f"{p}: {results[p].get('error')}" for p in failed)[:2000]
+            if (broadcast.idempotency_key or "").startswith("content:"):
+                from app.models.content import Content, ContentStatus
+                source = await db.get(Content, uuid.UUID(broadcast.idempotency_key.split(":", 1)[1]))
+                if source:
+                    source.status = ContentStatus.posted if succeeded else ContentStatus.failed
             await db.commit()
 
             # Status callback to the brain (best-effort, never blocks the result).

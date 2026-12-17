@@ -18,6 +18,7 @@ from app.database import Base
 
 class BroadcastStatus(str, enum.Enum):
     pending_approval = "pending_approval"
+    scheduled = "scheduled"        # approved by the owner for a set time (see Slot)
     approved = "approved"          # approved, queued for fan-out
     posting = "posting"            # fan-out in flight
     posted = "posted"              # every platform succeeded
