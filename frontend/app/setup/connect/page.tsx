@@ -116,8 +116,8 @@ export default function ConnectPickerPage() {
             gap: 8,
             padding: "8px 12px",
             borderRadius: 10,
-            background: "rgba(43,39,30,0.035)",
-            border: "1px solid rgba(43,39,30,0.09)",
+            background: "color-mix(in srgb,var(--ink) 3.5%,transparent)",
+            border: "1px solid color-mix(in srgb,var(--ink) 9%,transparent)",
             minWidth: 0,
           }}
         >
@@ -128,7 +128,7 @@ export default function ConnectPickerPage() {
             style={{
               fontFamily: "var(--font-mono), monospace",
               fontSize: 13,
-              color: connectedCount > 0 ? "#246247" : "var(--muted)",
+              color: connectedCount > 0 ? "var(--positive)" : "var(--muted)",
             }}
           >
             {connectedCount}/{total}
@@ -145,7 +145,7 @@ export default function ConnectPickerPage() {
               borderRadius: 10,
               background: "rgba(0,221,136,0.07)",
               border: "1px solid rgba(0,221,136,0.24)",
-              color: "#246247",
+              color: "var(--positive)",
               minWidth: 0,
             }}
           >
@@ -164,7 +164,7 @@ export default function ConnectPickerPage() {
               borderRadius: 10,
               background: "rgba(255,59,71,0.08)",
               border: "1px solid rgba(255,59,71,0.3)",
-              color: "#9c2e23",
+              color: "var(--danger)",
               minWidth: 0,
               maxWidth: "100%",
             }}
@@ -196,7 +196,7 @@ export default function ConnectPickerPage() {
             marginBottom: 18,
             background: notice.ok ? "rgba(0,221,136,0.07)" : "rgba(255,176,32,0.07)",
             border: `1px solid ${notice.ok ? "rgba(0,221,136,0.26)" : "rgba(255,176,32,0.26)"}`,
-            color: notice.ok ? "#246247" : "#80500b",
+            color: notice.ok ? "var(--positive)" : "var(--warning)",
             fontSize: 12.5,
             lineHeight: 1.55,
             minWidth: 0,
@@ -232,7 +232,7 @@ export default function ConnectPickerPage() {
             marginBottom: 18,
             background: "rgba(255,59,71,0.07)",
             border: "1px solid rgba(255,59,71,0.26)",
-            color: "#9c2e23",
+            color: "var(--danger)",
             fontSize: 12.5,
             lineHeight: 1.55,
             overflowWrap: "anywhere",

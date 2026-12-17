@@ -5,7 +5,7 @@ export default function TermsPage() {
     h1: { fontFamily: "var(--font-display), sans-serif", fontSize: 48, lineHeight: 0.9, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 40 },
     h2: { fontFamily: "var(--font-display), sans-serif", fontSize: 22, color: "var(--ink)", letterSpacing: "0.04em", marginBottom: 12, marginTop: 36 },
     p: { fontSize: 14, color: "var(--muted)", lineHeight: 1.8, marginBottom: 16 },
-    divider: { height: 1, background: "rgba(43,39,30,0.06)", margin: "40px 0" },
+    divider: { height: 1, background: "color-mix(in srgb,var(--ink) 6%,transparent)", margin: "40px 0" },
   };
 
   return (

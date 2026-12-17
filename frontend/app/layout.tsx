@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { WorkspaceNav } from "@/components/WorkspaceNav";
 import "./globals.css";
+import "./hub.css";
 
 const serif = localFont({
   src: [
@@ -21,10 +22,14 @@ export const metadata: Metadata = {
   icons: { icon: "/dirco-logo.svg", shortcut: "/dirco-logo.svg", apple: "/dirco-logo.svg" },
 };
 
+// Runs before first paint, so a dark desk never flashes white. No saved choice means the device decides.
+const theme = `try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${sans.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: theme }} />
         <a className="skip-link" href="#workspace">Skip to workspace</a>
         <WorkspaceNav />
         <main id="workspace" tabIndex={-1}>{children}</main>

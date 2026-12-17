@@ -136,7 +136,7 @@ FACTS you may use (nothing else is known to be true):
 WHAT CHANGED TODAY:
 {changes}
 
-ALREADY POSTED, do not repeat:
+ALREADY POSTED. Do not repeat these, and take no facts from them, because they may be out of date:
 {posted}
 
 Reddit communities to choose from: {communities}
@@ -151,20 +151,17 @@ Return only JSON:
    "caption": "under 200 characters", "tiktok": "how to cut it differently for TikTok, one sentence"}}}}
 
 Rules: plain words. Never invent a number, user count, quote, price, date or feature. No hype, no hashtags in X posts,
-no links (they are added later), no emoji, no em dashes. Shots must be filmable with a phone or a screen recorder.
+no links (they are added later), no emoji, no em dashes. Shots must be filmable with a phone or a screen recorder,
+and must not name a button, key or menu that is not in the facts.
 If nothing changed today, use a lasting fact and do not call it new."""
 
 OVERVIEW = """Today's public changes by project:
 {changes}
 
-Measured X results: {numbers}
-Projects to cover tomorrow: {projects}
-
 Return only JSON:
 {{"headline": "the day in under 70 characters, specific",
- "recap": "two or three plain sentences for the owner: what mattered and what the numbers say",
- "tomorrow": [{{"project": "key from the list", "do": "one concrete thing to publish and why, under 160 characters"}}]}}
-Never invent a number or feature. No hype, no em dashes."""
+ "recap": "one or two plain sentences: what people can do now that they could not yesterday"}}
+Use only what is written above. No numbers that are not above, no hype, no em dashes."""
 
 SYSTEM = "You are the marketing editor for a small independent software studio. You are exact, dry and useful. Return valid JSON only."
 
@@ -236,33 +233,44 @@ async def ideas_for(key: str, changes: list[str], posted: list[str]) -> tuple[li
     return check_ideas(key, {"x": changes}, source, posted, []), "", None
 
 
-async def overview(groups: list[dict], nums: dict, projects: list[str]) -> tuple[dict, str | None]:
+def count(n: int, one: str) -> str:
+    return f"{n:,} {one if n == 1 else one + 's'}"
+
+
+async def overview(groups: list[dict], nums: dict) -> tuple[dict, str | None]:
+    """The model may describe what shipped. Every number in the recap is written here."""
     public = [(g["name"], line) for g in groups for line in g["public"]]
-    finished = sum(g["finished"] for g in groups)
-    busiest = max(groups, key=lambda g: g["finished"], default=None)
-    plain = {
-        "headline": f"{len(public)} public change{'s' if len(public) != 1 else ''} across {len({n for n, _ in public})} project{'s' if len({n for n, _ in public}) != 1 else ''}" if public else "A quiet day in public",
-        "recap": (f"{finished} pieces of work finished" + (f", most of them on {busiest['name']}. " if busiest and busiest["finished"] else ". ")
-                  + (f"{len(nums['posted'])} posts went out." if nums["posted"] else "No posts went out.")),
-        "tomorrow": [],
-    }
-    facts = json.dumps({"finished": finished, "posted_today": len(nums["posted"]), "all_time": nums["totals"], "change": nums["change"],
-                        "usual_views_per_post": nums["usual_views"], "drafts_waiting": nums["waiting"]})
-    changes = "\n".join(f"- {n}: {line}" for n, line in public[:24]) or "- none"
+    finished, busiest = sum(g["finished"] for g in groups), max(groups, key=lambda g: g["finished"], default=None)
+    tail = f"{count(finished, 'piece')} of work finished" + (f", most of them on {busiest['name']}. " if finished > 1 else ". ")
+    tail += f"{count(len(nums['posted']), 'post')} went out."
+    if nums["change"]:
+        tail += f" X added {count(nums['change']['views'], 'view')} and {count(nums['change']['clicks'], 'click')} since the last review."
+    out = {"headline": f"{count(len(public), 'public change')} today" if public else "A quiet day in public", "recap": tail}
+    if not public:
+        return out, "none needed"
+    changes = "\n".join(f"- {n}: {line}" for n, line in public[:24])
     try:
-        raw, used = await llm.complete(SYSTEM, OVERVIEW.format(changes=changes, numbers=facts, projects=", ".join(projects)), 3000, want_json=True)
+        raw, used = await llm.complete(SYSTEM, OVERVIEW.format(changes=changes), 3000, want_json=True)
     except llm.NoModelAvailable:
-        return plain, None
-    source = changes + facts + str(len(public))
-    out = dict(plain)
-    for k, limit in (("headline", 90), ("recap", 600)):
-        text = tidy(raw.get(k))
-        if text and len(text) <= limit and not invented(text, source):
-            out[k] = text
-    for t in raw.get("tomorrow") or []:
-        if isinstance(t, dict) and t.get("project") in projects and t.get("do") and not invented(str(t["do"]), source):
-            out["tomorrow"].append({"project": t["project"], "name": catalog.project_name(t["project"]), "do": tidy(t["do"])[:220]})
+        return out, None
+    headline, recap = tidy(raw.get("headline")), tidy(raw.get("recap"))
+    if headline and len(headline) <= 90 and not invented(headline, changes):
+        out["headline"] = headline
+    if recap and len(recap) <= 400 and not invented(recap, changes):
+        out["recap"] = f"{recap} {tail}"
     return out, used
+
+
+def by_hand(ideas: list[dict], order: list[str]) -> list[dict]:
+    """What only a person can do tomorrow: one thread to post and one reel to film, from the checked ideas."""
+    out = []
+    for kind in ("reddit", "reel"):
+        i = next((i for p in order for i in ideas if i["project"] == p and i["kind"] == kind and p not in [o["project"] for o in out]), None)
+        if i:
+            where = f"Post to r/{i['community']}" if i.get("community") else "Post to Reddit"
+            out.append({"project": i["project"], "name": i["project_name"], "idea": i["id"],
+                        "do": f"{where}: {i['title']}" if kind == "reddit" else f"Film a {i['seconds']} second reel: {i['title']}"})
+    return out
 
 
 # ── the brief ───────────────────────────────────────────────────────────────
@@ -306,7 +314,7 @@ async def build(db, day: str, now: datetime | None = None) -> dict:
         ideas += found
         angles[key] = angle
         models.append(used)
-    summary, used = await overview(groups, nums, projects)
+    summary, used = await overview(groups, nums)
     if None in [*models, used]:
         notes.append("Some copy is the day's own notes, because no text model answered for it.")
 
@@ -322,10 +330,10 @@ async def build(db, day: str, now: datetime | None = None) -> dict:
     if state.get("alert"):
         notes.append(f"Auto-poster: {state['alert']}")
     return {
-        "day": day, "made_at": now.isoformat(), "model": next((m for m in [used, *models] if m), None),
+        "day": day, "made_at": now.isoformat(), "model": next((m for m in models if m), None),
         **{k: summary[k] for k in ("headline", "recap")},
         "shipped": groups, "numbers": nums, "ideas": ideas, "angles": angles,
-        "forecast": {"day": tomorrow.isoformat(), "do": summary["tomorrow"], "plan": sorted(plan, key=lambda p: p["at"]),
+        "forecast": {"day": tomorrow.isoformat(), "do": by_hand(ideas, sorted(projects, key=lambda p: not changes.get(p))), "plan": sorted(plan, key=lambda p: p["at"]),
                      "already": [{"id": i["id"], "at": i["due_at"], "project_name": i["project_name"], "body": i["body"]} for i in planned],
                      "auto": auto, "hours": {int(h): v for h, v in (strategy.get("hours") or {}).items()}},
         "notes": notes,
@@ -337,11 +345,16 @@ def clock(value) -> str:
     return catalog.utc(value).astimezone(NY).strftime("%-I:%M %p")
 
 
+def short(text: str, limit: int) -> str:
+    text = " ".join(re.sub(r"https?://\S+", "", text).split())
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",.;") + "…"
+
+
 def to_telegram(b: dict) -> str:
     e, n = html.escape, b["numbers"]
     day = date.fromisoformat(b["day"])
     out = [f"<b>Daily review · {day:%A %-d %B}</b>", f"<b>{e(b['headline'])}</b>", "", e(b["recap"])]
-    ship = [f"• <b>{e(g['name'])}</b>: {e(first_sentence(g['public'][0], 150))}" for g in b["shipped"] if g["public"]]
+    ship = [f"• <b>{e(g['name'])}</b>: {e(short(g['public'][0], 150))}" for g in b["shipped"] if g["public"]]
     if ship:
         out += ["", "<b>Shipped</b>", *ship[:5]]
     if n["change"]:
@@ -349,7 +362,9 @@ def to_telegram(b: dict) -> str:
     byid = {i["id"]: i for i in b["ideas"]}
     if b["forecast"]["plan"]:
         out += ["", "<b>Tomorrow, best open times (New York)</b>"]
-        out += [f"• {clock(p['at'])} · {e(byid[p['idea']]['project_name'])}: {e(first_sentence(byid[p['idea']]['text'], 130))}" for p in b["forecast"]["plan"]]
+        out += [f"• {clock(p['at'])} · {e(byid[p['idea']]['project_name'])}: {e(short(byid[p['idea']]['text'], 130))}" for p in b["forecast"]["plan"]]
+    if b["forecast"]["do"]:
+        out += ["", "<b>By hand</b>", *(f"• <b>{e(d['name'])}</b>: {e(short(d['do'], 160))}" for d in b["forecast"]["do"])]
     kinds = [sum(i["kind"] == k for i in b["ideas"]) for k in ("x", "reddit", "reel")]
     out += ["", f"{kinds[0]} X posts, {kinds[1]} Reddit threads and {kinds[2]} reel scripts are ready.", f'<a href="{URL}?day={b["day"]}">Open the review</a>']
     text = "\n".join(out)
@@ -376,7 +391,7 @@ def to_email(b: dict) -> tuple[str, str, str]:
     t, c = n["totals"], n["change"] or {}
     cells = "".join(f'<td style="padding:8px 20px 8px 0;font:400 28px Georgia,serif;color:{ink}">{t[k]:,}<br><span style="font:12px Arial,sans-serif;color:{dim}">{k}{f" ({c[k]:+,})" if k in c else ""}</span></td>' for k in ("views", "clicks", "likes"))
     parts.append(f"<h2 {h2}>X, all measured posts</h2><table role=\"presentation\"><tr>{cells}</tr></table>")
-    plain += ["", "X, ALL MEASURED POSTS: " + ", ".join(f"{t[k]:,} {k}" for k in ("views", "clicks", "likes"))]
+    plain += ["", "X, ALL MEASURED POSTS: " + ", ".join(count(t[k], k[:-1]) for k in ("views", "clicks", "likes"))]
     byid = {i["id"]: i for i in b["ideas"]}
     if b["forecast"]["plan"] or b["forecast"]["do"]:
         parts.append(f"<h2 {h2}>Tomorrow</h2>")

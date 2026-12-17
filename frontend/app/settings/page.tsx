@@ -108,16 +108,16 @@ function Field({
           onFocus={e => { if (isMasked) { onChange(""); } }}
           style={{
             width: "100%", boxSizing: "border-box",
-            background: "rgba(43,39,30,0.03)",
-            border: `1px solid ${saved ? "rgba(0,221,136,0.4)" : "rgba(43,39,30,0.09)"}`,
+            background: "color-mix(in srgb,var(--ink) 3%,transparent)",
+            border: `1px solid ${saved ? "rgba(0,221,136,0.4)" : "color-mix(in srgb,var(--ink) 9%,transparent)"}`,
             borderRadius: 9, padding: "10px 40px 10px 14px",
             color: isMasked ? "var(--muted)" : "var(--ink)",
             fontSize: 13, outline: "none", letterSpacing: isMasked ? "0.08em" : "normal",
             fontFamily: "var(--font-mono), monospace",
             transition: "border-color 0.2s",
           }}
-          onMouseEnter={e => { (e.target as HTMLInputElement).style.borderColor = "rgba(43,39,30,0.18)"; }}
-          onMouseLeave={e => { (e.target as HTMLInputElement).style.borderColor = saved ? "rgba(0,221,136,0.4)" : "rgba(43,39,30,0.09)"; }}
+          onMouseEnter={e => { (e.target as HTMLInputElement).style.borderColor = "color-mix(in srgb,var(--ink) 18%,transparent)"; }}
+          onMouseLeave={e => { (e.target as HTMLInputElement).style.borderColor = saved ? "rgba(0,221,136,0.4)" : "color-mix(in srgb,var(--ink) 9%,transparent)"; }}
         />
         {!def.plain && (
           <button
@@ -133,7 +133,7 @@ function Field({
         )}
         {saved && (
           <div style={{ position: "absolute", right: def.plain ? 10 : 32, top: "50%", transform: "translateY(-50%)" }}>
-            <Check size={12} color="#246247" />
+            <Check size={12} color="var(--positive)" />
           </div>
         )}
       </div>
@@ -194,7 +194,7 @@ export default function SettingsPage() {
       <div style={{
         position: "sticky", top: 0, zIndex: 20,
         background: "var(--paper)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
-        borderBottom: "1px solid rgba(43,39,30,0.06)",
+        borderBottom: "1px solid color-mix(in srgb,var(--ink) 6%,transparent)",
         padding: "18px 32px",
         display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16,
       }}>
@@ -205,7 +205,7 @@ export default function SettingsPage() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {flash && (
-            <span style={{ ...mono9, color: flash.includes("failed") ? "#9c2e23" : "#246247" }}>{flash}</span>
+            <span style={{ ...mono9, color: flash.includes("failed") ? "var(--danger)" : "var(--positive)" }}>{flash}</span>
           )}
           <button
             onClick={save}
@@ -214,14 +214,14 @@ export default function SettingsPage() {
               display: "inline-flex", alignItems: "center", gap: 8,
               padding: "10px 20px", borderRadius: 9, minHeight: 40,
               background: "#0055FF", border: "1px solid #0055FF",
-              boxShadow: "inset 0 1px 0 rgba(43,39,30,0.15), 0 0 0 1px rgba(0,85,255,0.3)",
+              boxShadow: "inset 0 1px 0 color-mix(in srgb,var(--ink) 15%,transparent), 0 0 0 1px rgba(0,85,255,0.3)",
               color: "#fff", fontSize: 13, fontWeight: 600,
               cursor: saving ? "not-allowed" : "pointer",
               opacity: saving ? 0.6 : 1, transition: "opacity 0.2s",
             }}
           >
             {saving
-              ? <><span style={{ width: 12, height: 12, border: "1.5px solid rgba(43,39,30,0.5)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite" }} />Saving</>
+              ? <><span style={{ width: 12, height: 12, border: "1.5px solid color-mix(in srgb,var(--ink) 50%,transparent)", borderTopColor: "transparent", borderRadius: "50%", animation: "_spin 0.65s linear infinite" }} />Saving</>
               : <><Save size={13} />Save All</>
             }
           </button>
@@ -244,7 +244,7 @@ export default function SettingsPage() {
             textDecoration: "none",
           }}
         >
-          <Link2 size={20} strokeWidth={1.9} style={{ flexShrink: 0, color: "#285285" }} />
+          <Link2 size={20} strokeWidth={1.9} style={{ flexShrink: 0, color: "var(--info)" }} />
           <div style={{ flex: "1 1 220px", minWidth: 0 }}>
             <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--ink)", letterSpacing: "-0.015em" }}>
               Connection wizard
@@ -259,7 +259,7 @@ export default function SettingsPage() {
               flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
               minHeight: 44, padding: "0 16px", borderRadius: 10,
               border: "1px solid rgba(0,85,255,0.45)", background: "rgba(0,85,255,0.16)",
-              color: "#285285", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+              color: "var(--info)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
             }}
           >
             Open
@@ -274,14 +274,14 @@ export default function SettingsPage() {
           GROUPS.map(group => (
             <div key={group.id} style={{
               background: "var(--sheet)",
-              border: "1px solid rgba(43,39,30,0.08)",
+              border: "1px solid color-mix(in srgb,var(--ink) 8%,transparent)",
               borderRadius: 14, overflow: "hidden",
               boxShadow: `inset 3px 0 0 0 ${group.color}66`,
             }}>
               {/* Group header */}
               <div style={{
                 padding: "16px 22px 14px",
-                borderBottom: "1px solid rgba(43,39,30,0.06)",
+                borderBottom: "1px solid color-mix(in srgb,var(--ink) 6%,transparent)",
                 display: "flex", alignItems: "center", justifyContent: "space-between",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -321,9 +321,9 @@ export default function SettingsPage() {
           borderRadius: 12, padding: "14px 18px",
           display: "flex", alignItems: "flex-start", gap: 10,
         }}>
-          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#80500b", boxShadow: "0 0 6px #80500b", flexShrink: 0, marginTop: 3 }} />
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--warning)", boxShadow: "0 0 6px var(--warning)", flexShrink: 0, marginTop: 3 }} />
           <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>
-            Keys are stored in your local <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "var(--secondary)", background: "rgba(43,39,30,0.06)", padding: "1px 5px", borderRadius: 4 }}>.env</code> file on your server and never transmitted externally. Existing keys are masked — click a field and type a new value to replace it.
+            Keys are stored in your local <code style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, color: "var(--secondary)", background: "color-mix(in srgb,var(--ink) 6%,transparent)", padding: "1px 5px", borderRadius: 4 }}>.env</code> file on your server and never transmitted externally. Existing keys are masked — click a field and type a new value to replace it.
           </div>
         </div>
       </div>

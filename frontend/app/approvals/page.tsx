@@ -6,6 +6,8 @@ import useSWR from "swr";
 import { ArrowLeft, ArrowRight, Check, ClipboardCopy, RefreshCw } from "lucide-react";
 import { listPendingBroadcasts, listUnsentBroadcasts, listBroadcasts, approveBroadcast, vetoBroadcast, vetoBroadcasts, getConnectionHealth, getBroadcast } from "@/lib/api";
 import type { Broadcast } from "@/lib/types";
+import { SlotPicker } from "@/components/hub";
+import { dayTime } from "@/lib/when";
 import AutopilotStrip from "./autopilot";
 import { BroadcastState, Delivery, channelName, deskNote, draftName, localDate, projectName, shelfHint, shelfName, shelfOf, type Shelf } from "./desk";
 import "./review.css";
@@ -47,6 +49,7 @@ export default function ApprovalsPage() {
   const health = useSWR("approval-health", getConnectionHealth, { refreshInterval: 120000, revalidateOnFocus: false });
   const [selected, setSelected] = useState("");
   const [page, setPage] = useState(0);
+  const [planning, setPlanning] = useState("");
   const [confirming, setConfirming] = useState("");
   const [busy, setBusy] = useState("");
   const acting = useRef(false);
@@ -144,7 +147,7 @@ export default function ApprovalsPage() {
   return <div className="desk-page rd-page">
     <header className="desk-pagehead"><div><h1 className="desk-title">Approval desk</h1>
       <p className="desk-subtitle">Read the copy, check its destinations, and decide what goes out.</p></div>
-      <Link href="/council" className="rd-link">Council review <ArrowRight size={15}/></Link></header>
+      <Link href="/council" className="rd-link">Daily review <ArrowRight size={15}/></Link></header>
 
     {linked.error && <p role="alert" className="desk-error">The linked broadcast could not be loaded. {message(linked.error)}</p>}
     {error && <p role="alert" className="desk-error">{error}</p>}
@@ -204,8 +207,11 @@ export default function ApprovalsPage() {
               confirming === row.id ? void act(row, "approve") : setConfirming(row.id)}>
               {busy === row.id ? "Saving…" : confirming === row.id ? "Confirm approval" : "Approve draft"}</button>}
             {confirming === row.id && <button className="desk-button" onClick={() => setConfirming("")}>Back</button>}
+            {row.status === "pending_approval" && !redditOnlyHeld && planning !== row.id && <button className="desk-button" disabled={!!busy} onClick={() => setPlanning(row.id)}>Schedule</button>}
             <button className="rd-veto" disabled={!!busy || !!queue.error} onClick={() => void act(row, "veto")}>Veto</button>
           </div>
+          {planning === row.id && <SlotPicker post={{ id: row.id, kind: "broadcast", platforms: row.platforms, media_url: row.media_url }} onCancel={() => setPlanning("")}
+            onDone={when => { setPlanning(""); setNotice(`Scheduled for ${dayTime(when)}.`); void Promise.allSettled([queue.mutate(), recent.mutate()]); }}/>}
         </article>
       </div>}
     </section>

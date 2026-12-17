@@ -45,7 +45,7 @@ async def library(
         c = Counter()
         for i in rows:
             v = key(i)
-            c.update(v if isinstance(v, (list, dict)) else [v])
+            c.update(list(v) if isinstance(v, (list, dict)) else [v])     # a dict would add its values
         return dict(c.most_common())
 
     found = [i for i in items if all(t(i) for t in tests.values())]

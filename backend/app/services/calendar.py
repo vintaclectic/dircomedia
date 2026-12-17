@@ -8,10 +8,10 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.models.broadcast import Broadcast, BroadcastStatus
-from app.models.content import Content
+from app.models.content import Content, ContentStatus
 from app.models.daily import Slot
 from app.services import catalog
 
@@ -45,9 +45,20 @@ async def set_slot(db, row: Broadcast, at: datetime, platforms: list[str] | None
         slot = Slot(broadcast_id=row.id, at=at)
         db.add(slot)
     slot.at, slot.note = at, None
-    row.platforms, row.status = list(platforms), BroadcastStatus.scheduled
-    await db.commit()
+    row.platforms = list(platforms)
+    # In one statement: an approval that landed since `row` was read must not be put back on the clock.
+    await _move(db, row, OPEN, BroadcastStatus.scheduled)
     return slot
+
+
+async def _move(db, row: Broadcast, was: tuple, to: BroadcastStatus) -> None:
+    moved = await db.execute(update(Broadcast).where(Broadcast.id == row.id, Broadcast.status.in_(was))
+                             .values(status=to).execution_options(synchronize_session=False))
+    if moved.rowcount != 1:
+        await db.rollback()
+        raise HTTPException(409, "This post is already on its way.")
+    await db.commit()
+    await db.refresh(row)
 
 
 async def clear_slot(db, row: Broadcast) -> None:
@@ -56,8 +67,7 @@ async def clear_slot(db, row: Broadcast) -> None:
     slot = await db.get(Slot, row.id)
     if slot:
         await db.delete(slot)
-    row.status = BroadcastStatus.pending_approval
-    await db.commit()
+    await _move(db, row, (BroadcastStatus.scheduled,), BroadcastStatus.pending_approval)
 
 
 async def adopt(db, content: Content, slug: str, platforms: list[str] | None) -> Broadcast:
@@ -65,6 +75,8 @@ async def adopt(db, content: Content, slug: str, platforms: list[str] | None) ->
     key = f"content:{content.id}"
     row = (await db.execute(select(Broadcast).where(Broadcast.idempotency_key == key))).scalar_one_or_none()
     if row is None:
+        if content.status == ContentStatus.posted:      # sent before broadcasts carried these; no row to stop a repeat
+            raise HTTPException(409, "This post is already posted.")
         row = Broadcast(idempotency_key=key, project_slug=slug, kind="content", source="composer", title=None,
                         body=content.body or content.title, media_url=content.media_url, content_type=content.content_type.value,
                         platforms=platforms or content.platforms, mode="approve-first")

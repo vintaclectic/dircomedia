@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X, SlidersHorizontal } from "lucide-react";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 const sections = [
-  ["/", "Desk"], ["/council", "Council"], ["/approvals", "Approvals"], ["/archive", "Archive"],
-  ["/content", "Content"], ["/video", "Video"], ["/schedule", "Schedule"], ["/analytics", "Analytics"],
+  ["/", "Desk"], ["/council", "Daily review"], ["/approvals", "Approvals"], ["/schedule", "Calendar"],
+  ["/content", "Library"], ["/analytics", "Analytics"], ["/video", "Video"],
 ] as const;
 
 export function WorkspaceNav() {
@@ -33,14 +34,15 @@ export function WorkspaceNav() {
         </Link>
         <div className="mast-tools">
           <span className="mast-date">{date}</span>
-          <Link className="mast-settings" href="/settings" aria-current={settingsActive ? "page" : undefined}><SlidersHorizontal size={15} />Settings</Link>
+          <ThemeSwitch />
+          <Link className="mast-settings" href="/settings" aria-current={settingsActive ? "page" : undefined}><SlidersHorizontal size={15} /><span>Settings</span></Link>
           <button type="button" className="menu-toggle" aria-label={expanded ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
       </div>
       <nav id="workspace-navigation" aria-label="Workspace" className={`press-nav${expanded ? " expanded" : ""}`}>
-        {sections.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setExpanded(false)}>{label}</Link>)}
+        {sections.map(([href, label]) => <Link key={href} href={href} aria-current={(href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined} onClick={() => setExpanded(false)}>{label}</Link>)}
       </nav>
     </header>
   );

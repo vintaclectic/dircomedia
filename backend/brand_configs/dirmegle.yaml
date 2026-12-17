@@ -31,13 +31,13 @@ hashtags:
 # own posts on 2026-12-17. Add a line when something ships; remove it when it stops being true.
 facts:
   - DirMegle is random video, audio and text chat with strangers, for adults 18 and over
-  - Video goes straight from one person to the other and is not recorded
+  - Calls are not recorded
+  - Your IP address is hidden on every call
   - You can pick interests and be matched with people who picked them too
   - Games such as Truth or Dare, 20 Questions and Would You Rather are built into the chat
   - When nobody else is around, a clearly labelled AI host keeps you company
   - Report and block work on every call
   - It is open source
-  - There is one price and no coins or gems
 communities: [InternetIsBeautiful, SideProject, webdev]
 avoid:
   - hype words — "insane", "crushing it", "game-changer", rocket emoji

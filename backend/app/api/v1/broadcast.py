@@ -111,6 +111,8 @@ async def _fanout_guard(db: AsyncSession) -> None:
 async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
     if set(broadcast.platforms or []) == {"reddit"} and not settings.reddit_commercial_api_approved:
         raise HTTPException(423, "Written commercial approval from Reddit is pending. Draft preserved.")
+    if not broadcast.media_url and broadcast.platforms and set(broadcast.platforms) <= {"instagram", "tiktok", "youtube"}:
+        raise HTTPException(422, "This one needs its video or image before it can be posted.")
     await _fanout_guard(db)
     # Claim it in one statement, so two clicks or a click and the clock cannot both send it.
     claimed = await db.execute(
