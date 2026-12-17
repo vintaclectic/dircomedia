@@ -14,6 +14,7 @@ Circuit breakers (THE ACCOUNTS ARE THE ASSET):
 """
 import asyncio
 import hashlib
+import re
 import uuid
 from datetime import datetime, timedelta, timezone, time
 from typing import Optional
@@ -38,6 +39,33 @@ MEDIA_CAPABLE = ["twitter", "reddit", "discord", "telegram", "bluesky", "instagr
 JOURNAL_SOURCES = {"worklog-tap", "worklog-hold"}
 TWIN_WINDOW_DAYS = 30
 FANNED_OUT = [BroadcastStatus.posting, BroadcastStatus.posted, BroadcastStatus.partial]
+
+# Keep the destination in the approved copy itself.  The approval desk and every
+# platform worker then operate on one canonical post instead of having to infer
+# a link later in the delivery pipeline.
+PROJECT_URLS = {
+    "dirco": "https://dircomedia.com",
+    "dirhaven": "https://dirhaven.com",
+    "dirhaven_app": "https://dirhaven.com",
+    "dirhaven-app": "https://dirhaven.com",
+    "dirhaven_rp": "https://dirhaven.com",
+    "dirhaven-rp": "https://dirhaven.com",
+    "dirmegle": "https://dirmegle.com",
+    "medaled": "https://medaled.com",
+    "agentis": "https://agentis.com",
+    "vintinuum": "https://vintinuum.com",
+}
+
+
+def append_project_url(project: str, body: Optional[str]) -> Optional[str]:
+    """Ensure queued approval copy carries its project's canonical URL."""
+    url = PROJECT_URLS.get((project or "").strip().lower())
+    if not url:
+        return body
+    copy = (body or "").strip()
+    if re.search(rf"(?<!\w){re.escape(url)}(?:/)?(?!\w)", copy, re.IGNORECASE):
+        return copy
+    return f"{copy}\n\n{url}" if copy else url
 
 
 class BroadcastIn(BaseModel):
@@ -141,6 +169,8 @@ async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
 async def submit_broadcast(req: BroadcastIn, db: AsyncSession = Depends(get_db)):
     if not (req.title or req.body):
         raise HTTPException(status_code=422, detail="A broadcast needs a title or a body.")
+
+    req.body = append_project_url(req.project, req.body)
 
     # Idempotency: replaying the same spool line returns the existing row.
     if req.idempotency_key:

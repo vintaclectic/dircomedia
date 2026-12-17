@@ -14,6 +14,7 @@ from app.api.v1 import broadcast as api
 from app.database import Base, get_db
 from app.models.broadcast import Broadcast, BroadcastStatus
 from app.services.draft_triage import clean_copy, internal_reason, same_post
+from app.api.v1.broadcast import append_project_url
 
 POST = "DirHaven's front door now answers 'what can I watch right now?' — a signed-out phone visitor taps once and a real film plays, no signup, no search."
 REWORDED = "DirHaven's front door now answers 'what can I watch right now?' — a signed-out phone visitor taps once and a real film plays. No signup, no search."
@@ -52,6 +53,20 @@ def test_real_post_is_queued_and_never_auto_sent(desk):
     assert desk.sent == []
 
 
+def test_approval_copy_includes_canonical_project_url(desk):
+    r = submit(desk, "A new DirHaven feature is live.", source="dashboard")
+    assert r.status_code == 200
+    assert r.json()["body"].endswith("https://dirhaven.com")
+
+
+def test_project_url_is_not_duplicated_and_title_only_posts_get_one(desk):
+    with_url = submit(desk, "Already linked https://dirhaven.com", source="dashboard")
+    assert with_url.json()["body"].count("https://dirhaven.com") == 1
+    title_only = desk.post("/b/", json={"project": "dirhaven_app", "title": "Launch", "source": "dashboard"})
+    assert title_only.status_code == 200
+    assert title_only.json()["body"] == "https://dirhaven.com"
+
+
 def test_internal_note_and_rewording_are_refused_with_a_reason(desk):
     submit(desk, POST)
     r = submit(desk, "FTS rebuild merge landed on origin/main")
@@ -64,7 +79,8 @@ def test_hold_is_labelled_then_released_into_the_same_draft(desk):
     held = submit(desk, POST, source="worklog-hold", key="tap:1").json()
     assert held["source"] == "worklog-hold"
     freed = submit(desk, REWORDED, key="tap:2").json()
-    assert freed["id"] == held["id"] and freed["source"] == "worklog-tap" and freed["body"] == REWORDED
+    assert (freed["id"] == held["id"] and freed["source"] == "worklog-tap"
+            and freed["body"] == append_project_url("dirhaven_app", REWORDED))
     assert len(desk.get("/b/pending").json()) == 1
 
 
@@ -83,7 +99,7 @@ def test_batch_veto_clears_waiting_rows_but_not_posted_ones(desk):
                 status=BroadcastStatus.approved, updated_at=datetime.now(timezone.utc) - timedelta(days=30)))
             await s.commit()
     asyncio.run(age())
-    assert [r["body"] for r in desk.get("/b/unsent").json()] == ["second thing"]
+    assert [r["body"] for r in desk.get("/b/unsent").json()] == [append_project_url("dirhaven_app", "second thing")]
     assert desk.post("/b/veto-batch", json={"ids": ids}).json() == {"vetoed": 2, "skipped": 1}
     assert desk.get("/b/unsent").json() == [] and desk.get("/b/pending").json() == []
     assert desk.sent == []
