@@ -42,11 +42,18 @@
 .rd-metadata {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1rem;border-block:1px solid var(--rule);padding:1rem 0;margin:1.2rem 0}
 .rd-metadata dd {margin:.2rem 0 0;color:var(--ink);font-size:.85rem}
 .rd-actions {margin-top:1.1rem}.rd-veto {margin-left:auto;padding:0 .65rem;font-size:.9rem}
-.rd-manual,.rd-connections {font-size:.9rem;color:var(--muted)}
-.rd-manual summary,.rd-connections summary,.rd-history summary {cursor:pointer;min-height:42px;color:var(--ink)}
-.rd-manual summary {font-weight:600}.rd-manual summary::after {content:'+';margin-left:auto}.rd-manual[open] summary::after {content:'−'}
+.rd-manual,.rd-suggestions,.rd-connections {font-size:.9rem;color:var(--muted)}
+.rd-manual summary,.rd-suggestions summary,.rd-connections summary,.rd-history summary {cursor:pointer;min-height:42px;color:var(--ink)}
+.rd-manual summary,.rd-suggestions summary {font-weight:600}.rd-manual summary::after,.rd-suggestions summary::after {content:'+';margin-left:auto}.rd-manual[open] summary::after,.rd-suggestions[open] summary::after {content:'−'}
 .rd-manual p,.rd-connections p {margin:.4rem 0;line-height:1.5}
 .rd-selection {width:100%;min-height:7em;background:var(--paper);border:1px solid var(--rule);padding:.65rem;color:var(--ink);font:inherit}
+.rd-subreddits {list-style:none;padding:0;margin:.6rem 0}
+.rd-subreddits li {padding:.7rem 0;border-bottom:1px solid var(--rule)}
+.rd-subreddits li:last-child {border-bottom:0}
+.rd-sub-info {display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;font-size:.9rem;margin-bottom:.35rem}
+.rd-sub-info strong {color:var(--ink);font-weight:600}
+.rd-sub-size {color:var(--muted);font-size:.82rem;font-family:var(--font-mono,monospace)}
+.rd-sub-desc {margin:.35rem 0;font-size:.86rem;color:var(--ink);line-height:1.4}
 .rd-warning,.rd-notice {font-size:.88rem;line-height:1.5;padding:.6rem .8rem;margin:1rem 0;border-left:2px solid var(--warning);color:var(--ink)}
 .rd-notice {border-color:var(--positive)}
 .rd-secondary {margin-top:2.2rem}

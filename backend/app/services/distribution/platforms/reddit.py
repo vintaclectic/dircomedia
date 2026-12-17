@@ -160,3 +160,32 @@ class RedditClient:
 
     async def submit_video(self, subreddit: str, title: str, video_url: str) -> dict:
         return await self.submit_post(subreddit=subreddit, title=title, url=video_url)
+
+    async def search_subreddits(self, query: str, limit: int = 5) -> list[dict]:
+        """Search for subreddits matching a query. Returns top matching subreddits."""
+        headers = await self._headers()
+        params = {
+            "q": query,
+            "type": "sr",
+            "limit": min(limit, 100),
+        }
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.get(
+                f"{self.BASE_URL}/subreddits/search",
+                headers=headers,
+                params=params,
+            )
+            response.raise_for_status()
+            result = response.json()
+            data = result.get("data", {})
+            children = data.get("children", [])
+            subreddits = []
+            for item in children:
+                sub_data = item.get("data", {})
+                subreddits.append({
+                    "name": sub_data.get("display_name", ""),
+                    "url": f"https://reddit.com/r/{sub_data.get('display_name', '')}",
+                    "subscribers": sub_data.get("subscribers", 0),
+                    "public_description": sub_data.get("public_description", ""),
+                })
+            return subreddits[:limit]

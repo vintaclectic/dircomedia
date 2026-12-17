@@ -10,6 +10,7 @@ import { SlotPicker } from "@/components/hub";
 import { dayTime } from "@/lib/when";
 import AutopilotStrip from "./autopilot";
 import { BroadcastState, Delivery, channelName, deskNote, draftName, localDate, projectName, shelfHint, shelfName, shelfOf, type Shelf } from "./desk";
+import { SubredditSuggestions } from "./subreddit-suggestions";
 import "./review.css";
 
 const PAGE_SIZE = 7;
@@ -199,7 +200,10 @@ export default function ApprovalsPage() {
             <div><dt>Format</dt><dd>{row.kind} · {row.content_type}</dd></div></dl>
           {deskNote(row).note && <p className="rd-small">{deskNote(row).note}</p>}
           {shelf === "hold" && <p className="rd-warning">The agent marked this one on hold. Approve only if you are happy with it as it stands.</p>}
-          {row.platforms.includes("reddit") && <ManualCopy row={row}/>}
+          {row.platforms.includes("reddit") && <>
+            <SubredditSuggestions row={row}/>
+            <ManualCopy row={row}/>
+          </>}
           {redditHeld && <p className="rd-warning">{reddit?.error || "The latest connection check reports Reddit unavailable."} <Link href="/settings/connections" className="rd-link">Connections →</Link></p>}
           {confirming === row.id && <p className="rd-warning" role="status">Confirm to send this draft to the publisher for {row.platforms.map(channelName).join(", ")}.</p>}
           <div className="rd-actions">

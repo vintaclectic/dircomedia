@@ -297,6 +297,39 @@ async def get_broadcast(broadcast_id: uuid.UUID, db: AsyncSession = Depends(get_
     return row
 
 
+@router.get("/{broadcast_id}/suggested_subreddits")
+async def get_suggested_subreddits(broadcast_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """Get up to 5 suggested subreddits for a broadcast based on its title/body."""
+    from app.services.distribution.platforms.reddit import RedditClient
+
+    result = await db.execute(select(Broadcast).where(Broadcast.id == broadcast_id))
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Broadcast not found.")
+
+    if "reddit" not in (row.platforms or []):
+        raise HTTPException(status_code=400, detail="This broadcast is not being posted to Reddit.")
+
+    if not row.title and not row.body:
+        raise HTTPException(status_code=400, detail="Cannot suggest subreddits without title or body.")
+
+    try:
+        client = await RedditClient.from_vault()
+        if not client.configured:
+            raise HTTPException(status_code=503, detail="Reddit client not configured.")
+
+        query = row.title or row.body or ""
+        query_words = query.split()[:10]
+        query_text = " ".join(query_words)
+
+        subreddits = await client.search_subreddits(query_text, limit=5)
+        return {"suggested_subreddits": subreddits}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch subreddit suggestions: {str(e)}")
+
+
 @router.post("/{broadcast_id}/approve", response_model=BroadcastOut)
 async def approve_broadcast(broadcast_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Broadcast).where(Broadcast.id == broadcast_id))
