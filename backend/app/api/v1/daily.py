@@ -29,7 +29,7 @@ def _writing() -> bool:
 async def read(day: str = "", db: AsyncSession = Depends(get_db)):
     """One review (the newest by default), the list of days, and whether one is being written."""
     days = (await db.execute(select(DailyBrief).order_by(DailyBrief.day.desc()).limit(60))).scalars().all()
-    brief = next((b for b in days if b.day == day), None) if day else (days[0] if days else None)
+    brief = await db.get(DailyBrief, day) if day else (days[0] if days else None)
     if day and not brief:
         raise HTTPException(404, "There is no review for that day.")
     return {
@@ -56,6 +56,14 @@ class UseIn(BaseModel):
 @router.post("/{day}/ideas/{idea_id}")
 async def use_idea(day: str, idea_id: str, req: UseIn, db: AsyncSession = Depends(get_db)):
     """Keep an idea. X goes to approvals or the calendar, Reddit is saved to copy, a reel becomes a draft script."""
+    held = daily.lock()
+    if held is None:
+        raise HTTPException(409, "The review is being updated. Try again in a moment.")
+    with held:
+        return await _save_idea(day, idea_id, req, db)
+
+
+async def _save_idea(day: str, idea_id: str, req: UseIn, db: AsyncSession):
     brief = await db.get(DailyBrief, day)
     payload = copy.deepcopy(brief.payload) if brief else {}
     idea = next((i for i in payload.get("ideas", []) if i["id"] == idea_id), None)
@@ -87,10 +95,11 @@ async def use_idea(day: str, idea_id: str, req: UseIn, db: AsyncSession = Depend
                         status=BroadcastStatus.pending_approval)
         db.add(row)
         await db.flush()
-    idea.update(text=text, used={"id": str(row.id), "at": None})
-    if req.at:
-        slot = await calendar.set_slot(db, row, req.at)
-        idea["used"]["at"] = catalog.iso(slot.at)
+    idea.update(text=text, used={"id": str(row.id), "at": catalog.iso(req.at) if req.at else None})
     brief.payload = payload
-    await db.commit()
+    if req.at:
+        # set_slot commits the slot and the saved-idea receipt in one transaction.
+        await calendar.set_slot(db, row, req.at)
+    else:
+        await db.commit()
     return idea

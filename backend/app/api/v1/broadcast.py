@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone, time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from kombu.exceptions import OperationalError
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -115,6 +116,7 @@ async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
         raise HTTPException(422, "This one needs its video or image before it can be posted.")
     await _fanout_guard(db)
     # Claim it in one statement, so two clicks or a click and the clock cannot both send it.
+    previous_status = broadcast.status
     claimed = await db.execute(
         update(Broadcast).where(Broadcast.id == broadcast.id, Broadcast.status.in_(
             [BroadcastStatus.pending_approval, BroadcastStatus.scheduled])).values(status=BroadcastStatus.approved))
@@ -122,7 +124,17 @@ async def _dispatch(broadcast: Broadcast, db: AsyncSession) -> None:
         raise HTTPException(409, "This post is already on its way.")
     await db.commit()
     await db.refresh(broadcast)
-    broadcast_fanout_task.delay(str(broadcast.id))
+    try:
+        broadcast_fanout_task.delay(str(broadcast.id))
+    except OperationalError as exc:
+        # A broker outage must not consume the appointment. A worker that
+        # already acquired the broadcast owns its outcome, even on a lost ack.
+        restored = await db.execute(update(Broadcast).where(
+            Broadcast.id == broadcast.id, Broadcast.status == BroadcastStatus.approved,
+        ).values(status=previous_status))
+        await db.commit()
+        if restored.rowcount:
+            raise HTTPException(503, "Publisher queue unavailable. The post is still waiting.") from exc
 
 
 @router.post("/", response_model=BroadcastOut)

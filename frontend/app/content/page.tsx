@@ -39,12 +39,12 @@ function Library() {
       <dl className="hb-ledger">
         <div><dt>{any ? "Matching" : "Everything"}</dt><dd>{first.total.toLocaleString()}</dd></div>
         <div><dt>Live</dt><dd>{first.stats.live.toLocaleString()}</dd></div>
-        <div><dt>Views</dt><dd>{first.stats.views.toLocaleString()}</dd><small>{first.stats.measured} X posts measured</small></div>
-        <div><dt>Clicks</dt><dd>{first.stats.clicks.toLocaleString()}</dd></div>
-        <div><dt>Likes</dt><dd>{first.stats.likes.toLocaleString()}</dd>{first.measured_at && <small>Updated {ago(first.measured_at)}</small>}</div>
+        <div><dt>Views</dt><dd>{first.stats.measured ? first.stats.views.toLocaleString() : "—"}</dd><small>{first.stats.measured} X posts measured</small></div>
+        <div><dt>Clicks</dt><dd>{first.stats.measured ? first.stats.clicks.toLocaleString() : "—"}</dd></div>
+        <div><dt>Likes</dt><dd>{first.stats.measured ? first.stats.likes.toLocaleString() : "—"}</dd>{first.measured_at && <small>Updated {ago(first.measured_at)}</small>}</div>
       </dl>
       <div className="hb-controls" style={{ margin: "24px 0 16px", alignItems: "flex-end" }}>
-        <label className="hb-field" style={{ flex: "2 1 220px" }}>Search<input type="search" value={typed} onChange={e => setTyped(e.target.value)} /></label>
+        <label className="hb-field" style={{ flex: "2 1 220px" }}>Search<input type="search" maxLength={200} value={typed} onChange={e => setTyped(e.target.value)} /></label>
         <label className="hb-field" style={{ flex: "1 1 150px" }}>Project<select value={f.project} onChange={e => set({ project: e.target.value })}><option value="">All projects</option>
           {Object.entries(first.names).sort((a, b) => a[1].localeCompare(b[1])).map(([k, name]) => <option key={k} value={k}>{name} ({first.counts.project[k] ?? 0})</option>)}</select></label>
         <label className="hb-field" style={{ flex: "1 1 130px" }}>Channel<select value={f.channel} onChange={e => set({ channel: e.target.value })}><option value="">All channels</option>

@@ -42,7 +42,7 @@ def utc(value) -> datetime | None:
     if not value:
         return None
     d = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    return d.astimezone(timezone.utc) if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
 def iso(value) -> str | None:
@@ -105,16 +105,23 @@ def from_broadcast(row, tweets: dict, slots: dict | None = None) -> dict:
     }
 
 
-def from_content(row, slug: str) -> dict:
+def from_content(row, slug: str, tweets: dict) -> dict:
     key, ids = project_key(slug), row.platform_post_ids or {}
     state = STATUS.get(getattr(row.status, "value", row.status), "draft")
+    # The legacy publisher saved a platform key after successful delivery, even
+    # when its adapter returned no post ID. Keep that channel in library filters.
+    live = {p: "" for p in ids}
+    tweet_id = str(ids.get("twitter") or "")
+    if tweet_id.isdecimal():
+        live["twitter"] = f"https://x.com/i/status/{tweet_id}"
+    tweet = tweets.get(tweet_id) or {}
     return {
         "id": str(row.id), "kind": "content", "project": key, "project_name": project_name(key),
         "title": row.title, "body": row.body, "media_url": row.media_url, "format": getattr(row.content_type, "value", row.content_type),
         "status": "ready" if state == "queued" else state, "source": (row.generation_metadata or {}).get("source", "composer"),
-        "platforms": row.platforms or [], "live": {p: "" for p, v in ids.items() if v}, "failed": {},
-        "created_at": iso(row.created_at), "posted_at": iso(row.updated_at) if state == "live" else None,
-        "due_at": None, "note": None, "metrics": None,
+        "platforms": row.platforms or [], "live": live, "failed": {},
+        "created_at": iso(row.created_at), "posted_at": iso(tweet.get("created_at") or row.updated_at) if state == "live" else None,
+        "due_at": None, "note": None, "metrics": metrics_of(live.get("twitter", ""), tweets),
     }
 
 
@@ -133,6 +140,6 @@ async def everything(db) -> list[dict]:
     adopted = {r.idempotency_key for r in rows if (r.idempotency_key or "").startswith("content:")}
     slugs = dict((await db.execute(select(Project.id, Project.slug))).all())
     # A composer item that became a broadcast is shown once, as the broadcast.
-    items += [from_content(c, slugs.get(c.project_id, "dirco")) for c in (await db.execute(select(Content))).scalars()
+    items += [from_content(c, slugs.get(c.project_id, "dirco"), tweets) for c in (await db.execute(select(Content))).scalars()
               if f"content:{c.id}" not in adopted]
     return items

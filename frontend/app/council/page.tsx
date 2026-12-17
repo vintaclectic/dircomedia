@@ -60,7 +60,6 @@ function Review({ brief, page, refresh }: { brief: Brief; page: DailyPage; refre
   const n = brief.numbers, f = brief.forecast;
   const byId = Object.fromEntries(brief.ideas.map(i => [i.id, i]));
   const times = Object.fromEntries(f.plan.map(p => [p.idea, p.at]));
-  const spare = f.plan[0]?.at;
   const projects = Array.from(new Map(brief.ideas.map(i => [i.project, i.project_name])));
   const shown = brief.ideas.filter(i => (!project || i.project === project) && (!kind || i.kind === kind));
   const change = (k: "views" | "clicks" | "likes") => n.change ? `${n.change[k] >= 0 ? "+" : ""}${n.change[k].toLocaleString()} since the last review` : undefined;
@@ -96,13 +95,15 @@ function Review({ brief, page, refresh }: { brief: Brief; page: DailyPage; refre
         <button type="button" className="hb-pill" aria-pressed={!kind} onClick={() => setKind("")}>All formats</button>
         {(["x", "reddit", "reel"] as const).map(k => <button type="button" key={k} className="hb-pill" aria-pressed={kind === k} onClick={() => setKind(k)}>{KIND[k]}</button>)}</div>
       {project && brief.angles[project] && <p className="hb-note" style={{ marginBottom: 18 }}>{brief.angles[project]}</p>}
-      {shown.length ? <div className="hb-ideas">{shown.map(i => <IdeaCard key={brief.made_at + i.id} idea={i} day={brief.day} best={times[i.id] ?? spare} onKept={refresh} />)}</div>
+      {shown.length ? <div className="hb-ideas">{shown.map(i => <IdeaCard key={brief.made_at + i.id} idea={i} day={brief.day} best={times[i.id]} onKept={refresh} />)}</div>
         : <p className="desk-empty">No ideas of that kind in this review.</p>}
     </section>
 
     <section className="hb-section" aria-labelledby="shipped"><header><h2 id="shipped" className="desk-section-title">What shipped</h2></header>
       {brief.shipped.length ? <div className="hb-shipped">{brief.shipped.map(g => <section key={g.project}><h3>{g.name}<span>{g.finished} finished</span></h3>
         {g.public.slice(0, 4).map((p, i) => <p key={i}>{p}</p>)}
+        {g.public.length > 4 && <details><summary>{g.public.length - 4} more public updates</summary>
+          <ul>{g.public.slice(4).map((p, i) => <li key={i}>{p}</li>)}</ul></details>}
         {!g.public.length && <p className="hb-note">Nothing the public would notice.</p>}
         {g.other.length > 0 && <details><summary>Behind the scenes</summary><ul>{g.other.map((o, i) => <li key={i}>{o}</li>)}</ul></details>}</section>)}</div>
         : <p className="desk-empty">The Work Journal has no entries for this day.</p>}

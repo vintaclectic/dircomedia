@@ -11,7 +11,12 @@ const brain = process.env.VINTINUUM_API_DIR || "/home/vinta/vintinuum-api";
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
   const msg = JSON.parse(raw);
-  process.loadEnvFile(path.join(brain, ".env"));
+  const envFile = path.join(brain, ".env");
+  if (typeof process.loadEnvFile === "function") process.loadEnvFile(envFile);
+  else {
+    const result = require(path.join(brain, "node_modules/dotenv")).config({ path: envFile, quiet: true });
+    if (result.error) throw result.error;
+  }
   const want = msg.channels || ["telegram", "email"];
   const out = {};
   const log = console.log;

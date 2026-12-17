@@ -49,7 +49,7 @@ async def library(
         return dict(c.most_common())
 
     found = [i for i in items if all(t(i) for t in tests.values())]
-    found.sort(key=SORTS["newest"], reverse=True)
+    found.sort(key=lambda i: (SORTS["newest"](i), i["kind"], i["id"]), reverse=True)
     found.sort(key=SORTS[sort], reverse=sort != "oldest")
     measured = [i["metrics"] for i in found if i["metrics"]]
     return {

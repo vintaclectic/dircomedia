@@ -5,6 +5,8 @@ the same copy again every minute, beside a second timer for the same post. It ha
 no kill switch either. No row ever reached it.
 """
 import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
@@ -23,7 +25,7 @@ OPEN = (BroadcastStatus.pending_approval, BroadcastStatus.scheduled)
 
 async def set_slot(db, row: Broadcast, at: datetime, platforms: list[str] | None = None) -> Slot:
     """Give a waiting draft a time, or move it. Choosing the time is the owner's approval."""
-    at, now = catalog.utc(at), datetime.now(timezone.utc)
+    at, now = catalog.utc(at).astimezone(timezone.utc), datetime.now(timezone.utc)
     if row.status not in OPEN:
         raise HTTPException(409, f"This post is already {row.status.value.replace('_', ' ')}.")
     if at < now + MIN_LEAD:
@@ -98,6 +100,20 @@ async def run_due(db, dispatch) -> dict:
     )).all()
     for row, slot in due:
         row_id = str(row.id)
+        # A move, cancellation or approval can land after the sweep loads its
+        # candidates. Lock the broadcast only if this exact appointment survives.
+        unchanged = await db.execute(
+            update(Broadcast).where(
+                Broadcast.id == row.id,
+                Broadcast.status == BroadcastStatus.scheduled,
+                select(Slot.broadcast_id).where(
+                    Slot.broadcast_id == row.id, Slot.at == slot.at,
+                ).exists(),
+            ).values(status=BroadcastStatus.scheduled).execution_options(synchronize_session=False)
+        )
+        if unchanged.rowcount != 1:
+            await db.commit()
+            continue
         if catalog.utc(slot.at) < now - LATE:
             row.status = BroadcastStatus.pending_approval
             slot.note = f"Missed its time. {slot.note or 'The scheduler was not running.'}"
@@ -112,9 +128,9 @@ async def run_due(db, dispatch) -> dict:
             await db.commit()
             held.append(row_id)
     catalog.VAR.mkdir(exist_ok=True)
-    tmp = catalog.VAR / "scheduler.json.tmp"
-    tmp.write_text(json.dumps({"checked_at": now.isoformat()}))
-    tmp.replace(catalog.VAR / "scheduler.json")
+    with NamedTemporaryFile(mode="w", dir=catalog.VAR, delete=False) as tmp:
+        json.dump({"checked_at": now.isoformat()}, tmp)
+    Path(tmp.name).replace(catalog.VAR / "scheduler.json")
     return {"sent": sent, "held": held, "missed": missed}
 
 

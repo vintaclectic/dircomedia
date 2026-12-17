@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import sqlite3
 import sys
 from collections import defaultdict
@@ -31,7 +32,7 @@ NY = ZoneInfo("America/New_York")
 HOUR = int(os.environ.get("DAILY_REVIEW_HOUR", "21"))
 JOURNAL = os.environ.get("VINTINUUM_DB", "/home/vinta/vintinuum-api/vintinuum.db")
 ROOT = Path(__file__).resolve().parents[3]
-NODE = os.environ.get("NODE_BIN", "/usr/local/bin/node")
+NODE = os.environ.get("NODE_BIN") or shutil.which("node") or "node"
 URL = "https://dircomedia.com/council"
 FOCUS = ("dirhaven", "dirmegle", "ctb", "vintinuum")      # always get ideas, even on a quiet day
 MAX_PROJECTS = 6
@@ -104,7 +105,7 @@ def shipped(rows: list[dict]) -> list[dict]:
                 g["other"].append(s)
     order = {p: n for n, p in enumerate(FOCUS)}
     out = [{"project": k, "name": catalog.project_name(k), "rows": g["rows"], "finished": g["finished"],
-            "public": g["public"][-8:][::-1], "other": g["other"][-5:][::-1]} for k, g in groups.items()]
+            "public": g["public"][::-1], "other": g["other"][::-1]} for k, g in groups.items()]
     return sorted(out, key=lambda g: (order.get(g["project"], 9), -g["finished"]))
 
 
@@ -209,6 +210,37 @@ def check_ideas(key: str, raw: dict, source: str, posted: list[str], communities
     return out
 
 
+def editorial_ideas(key: str, facts: list[str], changes: list[str], posted: list[str], communities: list[str]) -> list[dict]:
+    """Build shootable, source-backed suggestions when generated formats are missing."""
+    name = catalog.project_name(key)
+    lines = []
+    for fact in [*changes, *facts]:
+        line = first_sentence(clean_copy(fact), limit=210)
+        if len(line) < 20 or internal_reason(line) or HYPE.search(line):
+            continue
+        if any(same_post(line, other) for other in [*posted, *lines]):
+            continue
+        lines.append(line if line.endswith((".", "!", "?")) else line + ".")
+    if not lines:
+        return []
+    lead = lines[0]
+    context = " ".join(lines[1:3])
+    body = (f"{lead} {context}\n\nWe'd like feedback from people who have tried this. "
+            "What did you expect to happen, and what did you actually see? "
+            "If you tried something similar elsewhere, which part would you keep and which would you change?")
+    raw = {
+        "x": [line if len(line) >= 40 else f"A closer look at {name}: {line}" for line in lines[:2]],
+        "reddit": {"title": lead.rstrip("."), "body": body},
+        "reel": {
+            "hook": f"A closer look at {name}", "seconds": 20,
+            "shots": [f"Open with a title card: {lead}", f"Record a walkthrough in {name} that illustrates that line, using demo material.",
+                      "Freeze the frame where the outcome is visible and caption what happened."],
+            "voiceover": lead, "caption": lead, "tiktok": "Open on the outcome, then replay the steps that led to it.",
+        },
+    }
+    return check_ideas(key, raw, " ".join(lines), posted, communities)
+
+
 async def ideas_for(key: str, changes: list[str], posted: list[str]) -> tuple[list[dict], str, str | None]:
     """(ideas, angle, model). With no model, the day's own public lines are the ideas, and the brief says so."""
     name, brand_file, link, _ = catalog.PROJECTS.get(key, (catalog.project_name(key), key, None, key))
@@ -219,6 +251,7 @@ async def ideas_for(key: str, changes: list[str], posted: list[str]) -> tuple[li
                         changes="\n".join(f"- {c}" for c in changes) or "- nothing public today",
                         posted="\n".join(f"- {p[:200]}" for p in posted[:12]) or "- nothing yet",
                         communities=", ".join("r/" + c for c in communities) or "none")
+    fallback = editorial_ideas(key, brand.facts, changes, posted, communities)
     used = None
     for _ in range(2):              # a reply that fails every check earns one more try
         try:
@@ -229,8 +262,10 @@ async def ideas_for(key: str, changes: list[str], posted: list[str]) -> tuple[li
         ideas = check_ideas(key, raw, source, posted, communities)
         if ideas:
             angle = tidy(raw.get("angle"))
+            kinds = {i["kind"] for i in ideas}
+            ideas.extend(i for i in fallback if i["kind"] not in kinds)
             return ideas, "" if invented(angle, source) else angle, used
-    return check_ideas(key, {"x": changes}, source, posted, []), "", None
+    return fallback, "", None
 
 
 def count(n: int, one: str) -> str:
@@ -316,7 +351,7 @@ async def build(db, day: str, now: datetime | None = None) -> dict:
         models.append(used)
     summary, used = await overview(groups, nums)
     if None in [*models, used]:
-        notes.append("Some copy is the day's own notes, because no text model answered for it.")
+        notes.append("Some copy uses public project notes and verified product facts because no text model supplied usable copy for it.")
 
     strategy = catalog.load_var("strategy.json", {})
     state = catalog.load_var("state.json", {})
@@ -421,17 +456,30 @@ def to_email(b: dict) -> tuple[str, str, str]:
 
 
 async def notify(message: dict) -> dict:
-    p = await asyncio.create_subprocess_exec(NODE, str(ROOT / "scripts" / "notify.js"), stdin=asyncio.subprocess.PIPE,
-                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-                                             env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": os.environ.get("HOME", "/home/vinta")})
+    env = {"PATH": os.defpath, "HOME": os.environ.get("HOME", "/home/vinta")}
+    if os.environ.get("VINTINUUM_API_DIR"):
+        env["VINTINUUM_API_DIR"] = os.environ["VINTINUUM_API_DIR"]
     try:
-        out, err = await asyncio.wait_for(p.communicate(json.dumps(message).encode()), 90)
-        return json.loads(out)
+        p = await asyncio.create_subprocess_exec(
+            NODE, str(ROOT / "scripts" / "notify.js"), stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env,
+        )
+    except OSError as exc:
+        return {c: {"ok": False, "why": f"Could not start notification helper ({type(exc).__name__})"}
+                for c in message["channels"]}
+    try:
+        out, _ = await asyncio.wait_for(p.communicate(json.dumps(message).encode()), 90)
+        receipt = json.loads(out)
+        if not isinstance(receipt, dict):
+            raise ValueError("invalid notification receipt")
+        return receipt
     except asyncio.TimeoutError:
         p.kill()
-        return {c: {"ok": False, "why": "timed out"} for c in message["channels"]}
+        await p.wait()
+        reason = "Notification helper timed out"
     except ValueError:
-        return {c: {"ok": False, "why": err.decode(errors="replace").strip()[-160:] or "no reply"} for c in message["channels"]}
+        reason = f"Notification helper returned no receipt (exit {p.returncode})"
+    return {c: {"ok": False, "why": reason} for c in message["channels"]}
 
 
 def unsent(delivery: dict) -> list[str]:

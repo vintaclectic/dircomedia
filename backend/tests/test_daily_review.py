@@ -232,6 +232,9 @@ def test_library_shows_everything_and_sorts_by_results(world):
     r = world.client.get("/library/?project=dirmegle&q=post").json()
     assert r["total"] == 20 and r["counts"]["project"] == {"dirhaven": 20, "dirmegle": 20}
     assert world.client.get("/library/stats").json()["totals"]["measured"] == 2
+    pages = [world.client.get(f"/library/?offset={offset}&limit=10").json()["items"] for offset in range(0, 50, 10)]
+    assert len({row["id"] for page in pages for row in page}) == 40
+    assert list(map(len, pages)) == [10, 10, 10, 10, 0]
 
 
 def test_day_times_keep_three_hours_apart_and_clear_of_what_is_planned():
@@ -247,6 +250,17 @@ def _content(world, status):
         c = Content(project_id=p.id, content_type=ContentType.text, title="t", body="already on X", status=status, platforms=["twitter"], platform_post_ids={"twitter": "123"})
         s.add(c); await s.commit(); return str(c.id)
     return world.go(add)
+
+
+def test_composer_receipts_and_measurements_are_in_library(world):
+    cid = _content(world, ContentStatus.posted)
+    catalog.VAR.mkdir(exist_ok=True)
+    (catalog.VAR / "tweets.json").write_text('{"123":{"impression_count":41,"clicks":3}}')
+    page = world.client.get("/library/?channel=twitter&sort=clicks").json()
+    assert page["total"] == 1 and page["stats"]["views"] == 41
+    item = page["items"][0]
+    assert item["id"] == cid and item["metrics"]["clicks"] == 3
+    assert item["live"]["twitter"] == "https://x.com/i/status/123"
 
 
 def test_old_posted_content_is_not_posted_again(world):
@@ -270,3 +284,86 @@ def test_schedule_racing_approve_does_not_requeue(world):
         except HTTPException: pass
     world.go(race)
     assert world.go(_all)[0].status == S.posted
+
+
+def test_notification_adapter_reads_separate_channel_receipts(tmp_path, monkeypatch):
+    # Exercise the real Node bridge with local stand-ins. Neither sender has a network path.
+    (tmp_path / ".env").write_text("OWNER_EMAIL=editor@example.invalid\n")
+    (tmp_path / "trading-council-report.js").write_text(
+        "exports.sendTelegram = async ({text}) => ({ok: text === 'brief'});"
+    )
+    (tmp_path / "mailer.js").write_text(
+        "exports.sendMail = async ({to}) => ({sent: to === 'editor@example.invalid'});"
+    )
+    # An older Node runtime uses the brain's dotenv module to load its owner settings.
+    dotenv = tmp_path / "node_modules" / "dotenv"
+    dotenv.mkdir(parents=True)
+    (dotenv / "index.js").write_text(
+        "exports.config = ({path}) => { const [k,v] = require('fs').readFileSync(path,'utf8').trim().split('=');"
+        "process.env[k] = v; return {}; };"
+    )
+    monkeypatch.setenv("VINTINUUM_API_DIR", str(tmp_path))
+    msg = {"channels": ["telegram", "email"], "telegram": "brief", "subject": "Review", "text": "Today"}
+    assert asyncio.run(daily.notify(msg)) == {"telegram": {"ok": True}, "email": {"ok": True}}
+    monkeypatch.setattr(daily, "NODE", str(tmp_path / "missing-node"))
+    receipt = asyncio.run(daily.notify(msg))
+    assert all(receipt[channel]["ok"] is False for channel in msg["channels"])
+
+
+@pytest.mark.parametrize("edit", ["move", "cancel"])
+def test_due_sweep_respects_owner_edits_after_candidate_read(world, edit):
+    rid = _due(world, 1)
+    async def sweep(s):
+        execute = s.execute
+        edited = False
+
+        async def edit_after_select(statement, *args, **kwargs):
+            nonlocal edited
+            result = await execute(statement, *args, **kwargs)
+            if not edited and statement.is_select:
+                edited = True
+                async with async_sessionmaker(s.bind, expire_on_commit=False)() as owner:
+                    row = await owner.get(Broadcast, rid)
+                    if edit == "move":
+                        await calendar.set_slot(owner, row, datetime.now(timezone.utc) + timedelta(hours=1))
+                    else:
+                        await calendar.clear_slot(owner, row)
+            return result
+
+        s.execute = edit_after_select
+        return await calendar.run_due(s, broadcast_api._dispatch)
+
+    assert world.go(sweep)["sent"] == []
+    assert world.queued == []
+    assert world.go(_all)[0].status == (S.scheduled if edit == "move" else S.pending_approval)
+
+
+def test_broker_outage_keeps_due_slot_until_delivery_can_be_queued(world):
+    from kombu.exceptions import OperationalError
+
+    rid = _due(world, 1)
+    def unavailable(*args):
+        raise OperationalError("offline")
+
+    with world.mp.context() as patch:
+        patch.setattr(broadcast_api.broadcast_fanout_task, "delay", unavailable)
+        assert world.go(lambda s: calendar.run_due(s, broadcast_api._dispatch))["held"] == [str(rid)]
+    assert world.go(_all)[0].status == S.scheduled
+    assert world.go(lambda s: calendar.run_due(s, broadcast_api._dispatch))["sent"] == [str(rid)]
+    assert world.queued == [str(rid)]
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_editorial_fallback_fills_each_missing_format(monkeypatch, partial):
+    async def generate(*args, **kwargs):
+        if partial:
+            return {"x": GOOD["x"][:1]}, "fixture:model"
+        raise llm.NoModelAvailable("offline")
+    monkeypatch.setattr(llm, "complete", generate)
+    for key in daily.FOCUS:
+        ideas, _, model = asyncio.run(daily.ideas_for(key, [LINE] if key == "dirhaven" else [], []))
+        assert {i["kind"] for i in ideas} == {"x", "reddit", "reel"}
+        assert len({i["id"] for i in ideas}) == len(ideas)
+        if key == "dirhaven":
+            assert next(i for i in ideas if i["kind"] == "reel")["voiceover"] == LINE
+            assert (model == "fixture:model") == partial
