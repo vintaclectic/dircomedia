@@ -59,7 +59,7 @@ export function SubredditSuggestions({ row }: { row: Broadcast }) {
 
   return (
     <details className="rd-suggestions">
-      <summary>Suggested subreddits</summary>
+      <summary>Suggested subreddits ({subs.length})</summary>
       <ul className="rd-subreddits">
         {subs.map((sub: SuggestedSubreddit) => {
           const submitUrl = getRedditSubmitUrl(sub.name, row.title || "", row.body || "");
@@ -67,7 +67,7 @@ export function SubredditSuggestions({ row }: { row: Broadcast }) {
             <li key={sub.name}>
               <div className="rd-sub-info">
                 <strong>r/{sub.name}</strong>
-                <span className="rd-sub-size">{formatNumber(sub.subscribers)} members</span>
+                {typeof sub.subscribers === "number" && <span className="rd-sub-size">{formatNumber(sub.subscribers)} members</span>}
               </div>
               {sub.public_description && <p className="rd-sub-desc">{sub.public_description}</p>}
               <a className="rd-link" href={submitUrl} target="_blank" rel="noreferrer">

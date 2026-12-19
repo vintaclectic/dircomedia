@@ -340,24 +340,32 @@ async def get_suggested_subreddits(broadcast_id: uuid.UUID, db: AsyncSession = D
     if "reddit" not in (row.platforms or []):
         raise HTTPException(status_code=400, detail="This broadcast is not being posted to Reddit.")
 
-    if not row.title and not row.body:
-        raise HTTPException(status_code=400, detail="Cannot suggest subreddits without title or body.")
+    # An empty title/body still gets suggestions from the project + general picks.
+    from app.services.distribution import subreddit_suggest
 
+    # 1) Reddit's own search, when the Data API lets us in. Measured 2026-12-18:
+    #    it does not (OAuth 401, public endpoints 403), so this is best-effort.
+    subreddits: list[dict] = []
+    reddit_error = None
     try:
         client = await RedditClient.from_vault()
-        if not client.configured:
-            raise HTTPException(status_code=503, detail="Reddit client not configured.")
+        if client.configured:
+            query_text = " ".join((row.title or row.body or "").split()[:10])
+            subreddits = [dict(s, source="reddit") for s in await client.search_subreddits(query_text, limit=5)]
+    except Exception as e:  # never let a dead API blank the desk
+        reddit_error = str(e)[:200]
 
-        query = row.title or row.body or ""
-        query_words = query.split()[:10]
-        query_text = " ".join(query_words)
+    # 2) Topic picks confirmed through Arctic Shift fill whatever Reddit did not give.
+    if len(subreddits) < 5:
+        seen = {s["name"].lower() for s in subreddits}
+        for s in await subreddit_suggest.suggest(row.title, row.body, row.project_slug, limit=5 + len(seen)):
+            if s["name"].lower() not in seen:
+                subreddits.append(s)
+                seen.add(s["name"].lower())
+            if len(subreddits) == 5:
+                break
 
-        subreddits = await client.search_subreddits(query_text, limit=5)
-        return {"suggested_subreddits": subreddits}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch subreddit suggestions: {str(e)}")
+    return {"suggested_subreddits": subreddits[:5], "reddit_search_error": reddit_error}
 
 
 @router.post("/{broadcast_id}/approve", response_model=BroadcastOut)
