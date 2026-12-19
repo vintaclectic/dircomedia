@@ -32,7 +32,7 @@ CACHE_TTL = 24 * 3600
 # Piracy-themed communities are deliberately left out (brand risk).
 TOPICS: list[tuple[str, list[str]]] = [
     (r"open[\s-]?dir|opendir|directory|directories|index of|crawler|dirhaven", ["opendirectories", "DataHoarder", "InternetIsBeautiful"]),
-    (r"self[\s-]?host|home ?lab|server|nas\b|vps", ["selfhosted", "homelab", "DataHoarder"]),
+    (r"self[\s-]?host|home ?lab|\bservers?\b|\bnas\b|\bvps\b", ["selfhosted", "homelab", "DataHoarder"]),
     (r"privacy|private|no account|without an account|ip hidden|tracking|no record|anonymous|degoogle", ["privacy", "degoogle"]),
     (r"video chat|random chat|stranger|dirmegle|omegle|meet people", ["Omegle", "MakeNewFriendsHere"]),
     (r"stream(?:ing)? (?:movies|tv|shows)|movie|\btv\b|plex|jellyfin|kodi|cord[\s-]?cut|media server", ["cordcutters", "Plex", "jellyfin", "kodi"]),
@@ -40,15 +40,15 @@ TOPICS: list[tuple[str, list[str]]] = [
     (r"\bvideo\b|player|watch", ["InternetIsBeautiful"]),
     (r"e-?book|epub|calibre|reader|novel", ["ebooks", "Calibre"]),
     (r"music|album|playlist|mp3|flac|song", ["musicsuggestions", "WeAreTheMusicMakers", "vinyl"]),
-    (r"emulat|retro|rom\b|roms\b|arcade|snes|nes\b|n64", ["emulation", "retrogaming"]),
-    (r"game|gaming|indie", ["IndieGaming", "gamedev"]),
+    (r"emulat|retro ?gam|\broms?\b|arcade|\bsnes\b|\bnes\b|\bn64\b", ["emulation", "retrogaming"]),
+    (r"\bgames?\b|gaming|\bindie\b", ["IndieGaming", "gamedev"]),
     (r"fivem|gta ?rp|roleplay|\brp\b", ["FiveM", "GTARP", "Roleplay"]),
-    (r"\bai\b|llm|model|agent|vintinuum|agentis|council|gpt|claude", ["LocalLLaMA", "artificial", "singularity"]),
-    (r"witch|ritual|spell|grimoire|moon", ["witchcraft"]),
+    (r"\bai\b|\bllms?\b|language model|ai agents?|vintinuum|agentis|\bgpt|claude", ["LocalLLaMA", "artificial", "singularity"]),
+    (r"witch|ritual|\bspells?\b|grimoire|moon ?phase|full moon", ["witchcraft"]),
     (r"youtube|creator|tiktok|channel", ["NewTubers"]),
     (r"social media|marketing|broadcast|dircomedia|post to", ["socialmedia", "marketing"]),
-    (r"design|ui\b|ux\b|layout|theme", ["web_design", "UI_Design"]),
-    (r"open[\s-]?source|github|repo", ["opensource", "coolgithubprojects"]),
+    (r"web ?design|ui design|\bui\b|\bux\b|layout|\btheme", ["web_design", "UI_Design"]),
+    (r"open[\s-]?source|github|\brepo\b", ["opensource", "coolgithubprojects"]),
     (r"startup|launch|founder|bootstrap|saas|revenue", ["startups", "indiehackers", "Entrepreneur"]),
 ]
 

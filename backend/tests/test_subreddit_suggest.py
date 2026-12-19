@@ -47,3 +47,8 @@ def test_every_project_points_at_a_real_topic():
     assert set(ss.PROJECT_TOPIC.values()) <= leads
     assert ss.pick_candidates("", "", "Vintinuum")[0] == "LocalLLaMA"
     assert ss.pick_candidates("", "", "dirhaven_rp")[0] == "FiveM"
+
+
+def test_no_partial_word_matches():
+    names = ss.pick_candidates("Report from the team: we shipped it", "", None)
+    assert "emulation" not in names[:5] and "opensource" not in names[:5]
