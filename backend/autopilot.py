@@ -27,19 +27,23 @@ sys.path.insert(0, str(HERE))
 from app.services.draft_triage import clean_copy, internal_reason, same_post  # noqa: E402
 
 VAR = HERE / "var"
-SITE = "https://dirhaven.com"
-PROJECTS = {"dirhaven_app", "dirhaven"}
+SITES = {
+    "dirhaven_app": "https://dirhaven.com",
+    "dirhaven": "https://dirhaven.com",
+    "dirmegle": "https://dirmegle.com",
+}
+PROJECTS = set(SITES)
 NEW_WAIT = timedelta(hours=24)
 NEW_MAX_AGE = timedelta(days=14)
 HOURS = range(12, 24)                 # UTC: 7am to 6pm New York
-MAX_PER_DAY = 2
+MAX_PER_DAY = 1
 X_LIMIT = 280
 
 # Not a judgement on the features: X limits accounts for this copy, and this is the only account.
 SENSITIVE = re.compile(r"nsfw|adult|porn|18\+|\bsex|torrent|magnet|\bdht\b|swarm|debrid|seedbox|\broms?\b|emulator|\bdemu\b|nintendo|season \d|episode|\bgod[- ]?tier\b|\$\d|% off|free days|offer ends", re.I)
 REPAIR = re.compile(r"\bfix(?:ed|es)?\b|\bbroken\b|\bbug|\bleak|\boutage|\bcrash|\bwas down\b|\berrors?\b|password|no longer|\bback\b(?! to)|again\b|security", re.I)
-NAMES = re.compile(r"\b(?:dirhaven|dirflix|dirrm)\b", re.I)
-OFFSITE = re.compile(r"https?://(?!(?:app\.)?dirhaven\.com)|vintinuum\.com|github", re.I)
+NAMES = re.compile(r"\b(?:dirhaven|dirflix|dirrm|dirmegle)\b", re.I)
+OFFSITE = re.compile(r"https?://(?!(?:app\.)?dirhaven\.com|dirmegle\.com)|vintinuum\.com|github", re.I)
 THEMES = [(n, re.compile(p, re.I)) for n, p in [
     ("watch", r"watch|film|movie|play|subtitle|stream|video"), ("search", r"search|find|typo|newest|discover"),
     ("collect", r"export|download|watchlist|save|playlist|archive"), ("earn", r"karma|earn|bounty|pays? you"),
@@ -73,10 +77,11 @@ def campaign_of(draft_id, when):
     return f"x-{when:%m%d}-{str(draft_id).replace('-', '')[:6]}"
 
 
-def compose(body, draft_id, when):
+def compose(body, draft_id, when, project_slug):
     """The exact post, or None if it cannot fit whole. Copy is never cut mid-sentence."""
-    text = re.sub(r"\s*(?:Live (?:now )?(?:at|on) )?(?:https?://)?(?:app\.)?dirhaven\.com\S*\s*$", "", clean_copy(body)).strip()
-    link = f"{SITE}/?utm_source=x&utm_campaign={campaign_of(draft_id, when)}"
+    site = SITES[project_slug]
+    text = re.sub(r"\s*(?:Live (?:now )?(?:at|on) )?(?:https?://)?(?:app\.)?(?:dirhaven|dirmegle)\.com\S*\s*$", "", clean_copy(body)).strip()
+    link = f"{site}/?utm_source=x&utm_campaign={campaign_of(draft_id, when)}"
     room = X_LIMIT - len(link) - 2
     if len(text) > room:
         kept = ""
@@ -117,7 +122,7 @@ def eligible(row, now, posted):
             return False, why
     if any(same_post(body, p) for p in posted):
         return False, "already said"
-    if not compose(body, "000000", now):
+    if not compose(body, "000000", now, row.project_slug):
         return False, "too long for X"
     return True, ""
 
@@ -197,10 +202,12 @@ async def rows_of(db):
     return (await db.execute(select(Broadcast).order_by(Broadcast.created_at))).scalars().all()
 
 
-def site_up():
-    for path in ("/", "/api/health"):
+def site_up(project_slug):
+    site = SITES[project_slug]
+    paths = ("/",) if project_slug == "dirmegle" else ("/", "/api/health")
+    for path in paths:
         try:
-            with urllib.request.urlopen(urllib.request.Request(SITE + path, headers={"User-Agent": "autopilot"}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(site + path, headers={"User-Agent": "autopilot"}), timeout=20) as r:
                 if r.status != 200:
                     return False
         except (urllib.error.URLError, OSError):
@@ -244,7 +251,8 @@ async def tick(dry=False):
             rng = random.Random(f"{now:%Y%m%d%H}{len(rows)}")
             last_theme = theme_of(live and max(live, key=lambda r: utc(r.updated_at or r.created_at)).body)
             row, at = choose_draft(ready, strategy, guidance, last_theme, now, rng), choose_time(now, last, strategy, guidance, rng)
-            plan = {"id": str(row.id), "at": at.isoformat(), "theme": theme_of(row.body), "text": compose(row.body, row.id, at),
+            plan = {"id": str(row.id), "at": at.isoformat(), "theme": theme_of(row.body), "project": row.project_slug,
+                    "text": compose(row.body, row.id, at, row.project_slug),
                     "tuned": guidance.get("at")} if row and at else None
             if not dry:
                 state.update(next=plan, ready=len(ready), alert=None if plan else "Nothing ready to post. Approve or add drafts.")
@@ -254,8 +262,8 @@ async def tick(dry=False):
             return {"waiting": plan, "ready": len(ready)}
         if dry:
             return {"due": plan}
-        if not site_up():
-            state["alert"] = "Post held: DirHaven did not answer."
+        if not site_up(row.project_slug):
+            state["alert"] = f"Post held: {row.project_slug} did not answer."
             save("state.json", state)
             return state["alert"]
         # Record first. If anything below dies, the worst case is a skipped post, never a double.
