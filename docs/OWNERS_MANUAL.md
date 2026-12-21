@@ -207,6 +207,40 @@ node broadcast.js --tap        # sweep Work Journal 'BROADCAST:' notes into the 
 waits; `--drain` (or the next broadcast) replays it. Idempotency keys make
 replays safe — the same post can never go out twice.
 
+### DirHaven automatic X posts (2026-12-20)
+
+DirHaven does not need a nightly approval to keep its automatic X queue supplied.
+When the auto-poster is on, its ten-minute tick fills a buffer of up to three drafts
+from `backend/brand_configs/dirhaven_app.yaml`'s checked `facts`. It uses the exact
+fact, prefixed with the product name where necessary, rather than inventing claims.
+New drafts remain on the desk for 24 hours so you can veto them, then become eligible
+without an approval click. The nightly review remains a report and an optional
+source of manually approved posts; it is not the automatic posting trigger.
+
+Past X results and site visits determine hour scores; DirHaven's own post performance
+determines theme scores. The next plan records the strategy timestamp, source, and
+selected hour/theme scores in `backend/var/state.json`. The existing shared X pace
+stays at a maximum target of one post a day. DirMegle's existing rotation is preserved;
+independent fact replenishment is authorized for DirHaven only.
+
+Held, shelved, and vetoed drafts are never released or paraphrased into an automatic
+replacement. Similar published copy has a 120-day cooldown. The checked fact bank
+is finite: when it is exhausted, the alert asks for new verified product facts,
+not nightly approval. Add facts only when the corresponding capability is live.
+The kill switch, owner API, site-health check, and distribution guards still apply.
+A draft already attempted by the auto-poster is not submitted automatically again;
+inspect its result before explicitly recovering a failed attempt.
+
+On the live host, from `~/dircomedia/backend`:
+```bash
+.venv/bin/python autopilot.py plan  # read-only next-plan diagnosis
+.venv/bin/python autopilot.py off   # stop automatic drafting and posting
+.venv/bin/python autopilot.py on    # resume the configured automatic policy
+```
+`var/state.json` includes rejection counts and the current alert; `var/report.json`
+contains the latest learning report. No synthetic public post is needed to test the
+planner (`backend/tests/test_autopilot.py` exercises publication with a stubbed API).
+
 ### D. The Work Journal tap (updates → posts, automatically)
 Any agent's Work Journal row whose Notes contain `BROADCAST: <copy>` becomes a
 broadcast candidate when the tap runs. Make it automatic:
@@ -214,7 +248,8 @@ broadcast candidate when the tap runs. Make it automatic:
 crontab -e   # add:
 */15 * * * * node /home/vinta/vintinuum-api/broadcast.js --tap && node /home/vinta/vintinuum-api/broadcast.js --drain
 ```
-Everything still lands as **approve-first** — the tap can never post by itself.
+The tap submits **approve-first** drafts. It never publishes by itself. The separate
+auto-poster can select eligible, unheld DirHaven worklog drafts after its review window.
 
 ---
 

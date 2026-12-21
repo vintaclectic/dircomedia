@@ -213,7 +213,7 @@ export const getAutopilot = () => request<Autopilot>("/api/v1/broadcast/autopilo
 export const setAutopilot = (on: boolean) =>
   request<Autopilot>("/api/v1/broadcast/autopilot", { method: "POST", body: JSON.stringify({ on }) });
 
-export type SuggestedSubreddit = { name: string; url: string; subscribers: number; public_description: string };
+export type SuggestedSubreddit = { name: string; url: string; subscribers: number | null; public_description: string; source?: "reddit" | "topic" };
 export const getSuggestedSubreddits = (id: string) =>
   request<{ suggested_subreddits: SuggestedSubreddit[] }>(`/api/v1/broadcast/${id}/suggested_subreddits`);
 
