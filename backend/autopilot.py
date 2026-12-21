@@ -14,11 +14,14 @@ read 6 of 57 past tweets, and linked DirHaven to an old address.
                                   how the analysis card steers it; '{}' clears
   autopilot.py on | off
 
-What it may send (see `eligible`): X only, DirHaven only, never a held draft, never adult,
+What it may send (see `eligible`): X only, configured projects, never a held draft, never adult,
 torrent or emulator copy, never a repair note. Old drafts need a "checked" mark; new ones
-wait a day on the approval desk first, so there is always time to veto.
+wait a day on the approval desk first, so there is always time to veto. DirHaven
+also replenishes its own drafts from checked brand facts; no nightly approval is needed.
 """
-import asyncio, fcntl, json, math, random, re, sys, urllib.error, urllib.request
+import asyncio, fcntl, json, math, random, re, sys, urllib.error, urllib.request, uuid
+from collections import Counter
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -33,6 +36,9 @@ SITES = {
     "dirmegle": "https://dirmegle.com",
 }
 PROJECTS = set(SITES)
+DIRHAVEN_PROJECTS = {"dirhaven_app", "dirhaven"}
+FACT_SOURCE = "autopilot-facts"
+FACT_BUFFER = 3
 NEW_WAIT = timedelta(hours=24)
 NEW_MAX_AGE = timedelta(days=14)
 HOURS = range(12, 24)                 # UTC: 7am to 6pm New York
@@ -70,7 +76,10 @@ def utc(value):
 
 
 def theme_of(text):
-    return next((n for n, p in THEMES if p.search(text or "")), "other")
+    matches = [n for n, p in THEMES if p.search(text or "")]
+    # Saving finds or watchlists is collection, not search/watch merely because
+    # those words appear in the object of the action.
+    return "collect" if "collect" in matches else next(iter(matches), "other")
 
 
 def campaign_of(draft_id, when):
@@ -99,7 +108,7 @@ def eligible(row, now, posted):
     body = clean_copy(row.body)
     if row.status != "pending_approval":
         return False, "not waiting"
-    if row.source != "worklog-tap":
+    if row.source != "worklog-tap" and not (row.source == FACT_SOURCE and row.project_slug in DIRHAVEN_PROJECTS):
         return False, "owner or held draft"
     if row.project_slug not in PROJECTS or row.title:
         return False, "not a DirHaven post"
@@ -127,6 +136,53 @@ def eligible(row, now, posted):
     return True, ""
 
 
+def fact_candidates(rows, facts, now, attempted=()):
+    """Independent supply from the checked brand facts; never release an owner's hold.
+
+    Pending/held/vetoed/shelved twins remain excluded, even if old. Published copy has
+    a 120-day cooldown. No model invents or paraphrases claims to evade that boundary.
+    """
+    active = [r for r in rows if r.project_slug in DIRHAVEN_PROJECTS]
+    waiting = sum(r.source == FACT_SOURCE and r.status == "pending_approval"
+                  and str(r.id) not in attempted
+                  and eligible(r, now, [])[1] in ("", "still in its day of review") for r in active)
+    blockers = [r.body for r in active if r.status not in ("posted", "partial", "failed")
+                or utc(r.updated_at or r.created_at) > now - timedelta(days=120)]
+    out = []
+    for fact in facts:
+        if len(out) >= max(0, FACT_BUFFER - waiting):
+            break
+        text = fact.strip().rstrip(".") + "."
+        if not re.search(r"\bDirHaven\b", text, re.I):
+            text = "DirHaven: " + text
+        candidate = SimpleNamespace(source=FACT_SOURCE, status="pending_approval", project_slug="dirhaven_app",
+                                    title=None, body=text, results={}, created_at=now - NEW_WAIT)
+        if eligible(candidate, now, blockers)[0]:
+            out.append(text)
+            blockers.append(text)
+    return out
+
+
+async def replenish(db, rows, now, attempted=()):
+    from app.models.broadcast import Broadcast, BroadcastStatus
+    from app.services.content_engine.brand_voice import load_brand_voice
+    facts = load_brand_voice("dirhaven_app").facts
+    created = []
+    for text in fact_candidates(rows, facts, now, attempted):
+        draft = Broadcast(id=uuid.uuid4(), project_slug="dirhaven_app", source=FACT_SOURCE,
+                          kind="content", title=None, body=text, platforms=["twitter"], mode="auto",
+                          content_type="text", status=BroadcastStatus.pending_approval,
+                          created_at=now, updated_at=now,
+                          results={"autopilot": {"basis": "brand_configs/dirhaven_app.yaml:facts",
+                                                  "created_at": now.isoformat(), "review_hours": 24}})
+        db.add(draft)
+        created.append(draft)
+    if created:
+        await db.commit()
+        rows.extend(created)
+    return len(created)
+
+
 def reward(m):
     """Clicks are worth far more than views: a view earns nothing, a click can become a member."""
     return math.log1p(m.get("impression_count") or 0) + 2 * math.log1p(m.get("clicks") or 0) \
@@ -148,7 +204,7 @@ def build_strategy(tweets, site_hours, guidance, recent):
         x = sum(near) / (len(near) + 8)                     # shrink: few posts, little say
         visits = sum(site_hours.get((h + d) % 24, 0) for d in (-1, 0, 1)) / 3
         hours[h] = round((visits * 24 / total - 1 if site_hours else 0) + x, 3)
-    ours = [t for t in tweets if t["project"] in PROJECTS]
+    ours = [t for t in tweets if t["project"] in DIRHAVEN_PROJECTS]
     base = sum(map(reward, ours)) / len(ours) if ours else 0
     themes = {}
     for name in [n for n, _ in THEMES] + ["other"]:
@@ -159,7 +215,7 @@ def build_strategy(tweets, site_hours, guidance, recent):
     if len(last) >= 10:
         people = sum((t.get("clicks") or 0) + (t.get("visits") or 0) for t in last)
         if people >= 40:
-            per_day, why = 2, "recent posts are bringing people in"
+            per_day, why = min(2, MAX_PER_DAY), "recent posts are bringing people in"
         elif people == 0:
             per_day, why = 0.5, "last 10 posts brought nobody, so slowing down"
     if guidance.get("per_day"):
@@ -232,6 +288,8 @@ async def tick(dry=False):
     now = datetime.now(timezone.utc)
     async with AsyncSessionLocal() as db:
         rows = await rows_of(db)
+        attempted = {h["id"] for h in state.get("history", [])}
+        replenished = await replenish(db, rows, now, attempted) if not dry else 0
         by_id = {str(r.id): r for r in rows}
         sent = [by_id[h["id"]] for h in state.get("history", []) if h["id"] in by_id]
         if len(sent) >= 2 and all(r.status == "failed" for r in sent[-2:]) and not dry:
@@ -243,7 +301,12 @@ async def tick(dry=False):
         if state.get("history"):                              # counts a post X has not confirmed yet
             last = max(filter(None, (last, utc(state["history"][-1]["at"]))))
         posted = [r.body for r in live if utc(r.created_at) > now - timedelta(days=120)]
-        ready = [r for r in rows if eligible(r, now, posted)[0]]
+        ready = [r for r in rows if str(r.id) not in attempted and eligible(r, now, posted)[0]]
+        excluded = dict(Counter(eligible(r, now, posted)[1] for r in rows
+                                if r.project_slug in DIRHAVEN_PROJECTS and r.status == "pending_approval"
+                                and not eligible(r, now, posted)[0]))
+        if not dry:
+            state.update(ready=len(ready), excluded=excluded, replenished=replenished)
         plan = state.get("next") or {}
         row = next((r for r in ready if str(r.id) == plan.get("id")), None)
         late = plan.get("at") and now > utc(plan["at"]) + timedelta(hours=2)
@@ -253,12 +316,19 @@ async def tick(dry=False):
             row, at = choose_draft(ready, strategy, guidance, last_theme, now, rng), choose_time(now, last, strategy, guidance, rng)
             plan = {"id": str(row.id), "at": at.isoformat(), "theme": theme_of(row.body), "project": row.project_slug,
                     "text": compose(row.body, row.id, at, row.project_slug),
-                    "tuned": guidance.get("at")} if row and at else None
+                    "tuned": guidance.get("at"), "basis": {"strategy_updated": strategy.get("updated"),
+                    "hour_score": (strategy.get("hours") or {}).get(str(at.hour), (strategy.get("hours") or {}).get(at.hour, 0)),
+                    "theme_score": (strategy.get("themes") or {}).get(theme_of(row.body), 0),
+                    "source": row.source}} if row and at else None
             if not dry:
-                state.update(next=plan, ready=len(ready), alert=None if plan else "Nothing ready to post. Approve or add drafts.")
+                state.update(next=plan, ready=len(ready), alert=None if plan else ("Automatic drafts are in their 24-hour veto window; no approval needed."
+                             if excluded.get("still in its day of review") else
+                             "No eligible unused facts or drafts. Add verified brand facts; held and vetoed copy stays held."))
                 save("state.json", state)
-            return {"planned": plan, "ready": len(ready)}
+            return {"planned": plan, "ready": len(ready), "replenished": replenished, "excluded": excluded}
         if now < utc(plan["at"]):
+            if not dry:
+                save("state.json", state)
             return {"waiting": plan, "ready": len(ready)}
         if dry:
             return {"due": plan}
@@ -309,7 +379,8 @@ async def learn():
               "best_hours_utc": best, "was": [int(h) for h in was], "best_theme": max(s["themes"], key=s["themes"].get),
               "per_day": s["per_day"], "why": s["why"], "ready": state.get("ready"), "on": bool(state.get("on")),
               "alert": state.get("alert") or ("Fewer than 3 posts ready." if state.get("ready") is not None and state["ready"] < 3 else None),
-              "site_data": site.get("updated")}
+              "site_data": site.get("updated"), "excluded": state.get("excluded", {}),
+              "next": state.get("next")}
     save("report.json", report)
     return report
 
