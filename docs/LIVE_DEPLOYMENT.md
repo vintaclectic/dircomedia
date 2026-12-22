@@ -121,6 +121,10 @@ dashboard opens.
 
 ### Lock the door behind you (do this right after step 6)
 
+> **Out of date (MCT57SQ, 2026-12-22):** `REQUIRE_ACCESS_JWT` no longer exists. The
+> gateway trusted any Access header without checking it, so it now ignores that
+> header. The master password is the login. Skip this section.
+
 ```bash
 sed -i 's/^REQUIRE_ACCESS_JWT=0/REQUIRE_ACCESS_JWT=1/' /home/vinta/dircomedia/backend/.env
 pm2 restart dircomedia-gateway --update-env

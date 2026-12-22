@@ -84,7 +84,10 @@ function parseCookies(header) {
   const out = {};
   for (const part of String(header || "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    // A malformed value (a=%zz) must not throw: it runs before the login check,
+    // so one bad cookie from anyone would take the whole gateway down.
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* ignore it */ }
   }
   return out;
 }

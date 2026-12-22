@@ -26,8 +26,10 @@
  *      and every internet visit got a dead-end 403 "locked" page forever. A door
  *      with no key cut is not security, it is an outage. Vinta now authenticates
  *      with a scrypt-hashed master password (DIRCOMEDIA_MASTER_PASSWORD_HASH) and
- *      carries an HMAC-signed HttpOnly session cookie. Access is still honored if
- *      present, so attaching it later is additive and breaks nothing.
+ *      carries an HMAC-signed HttpOnly session cookie. A Cf-Access-Jwt-Assertion
+ *      header is NOT accepted: Access is not attached to this hostname, so anyone
+ *      can send that header (MCT57SQ: a made-up value opened the whole dashboard).
+ *      If Access is ever attached, verify the JWT's signature and audience first.
  *   3. LOCAL-CLIENT ALLOWANCE: requests genuinely arriving from this box (the
  *      tunnel, curl on localhost) are permitted so the owner can always reach the
  *      dashboard locally even if Access is mid-configuration.
@@ -35,7 +37,7 @@
  * NOTE ON THE SHARED SECRET: cloudflared (2026.7.3) cannot inject a custom header
  * per ingress rule, so an X-Gateway-Secret cannot be carried by the tunnel. The
  * secret is therefore honored when present (useful for scripted/CI callers) but is
- * NOT the load-bearing lock — Access + loopback binding are. Do not reintroduce it
+ * NOT the load-bearing lock — the password session + loopback binding are. Do not reintroduce it
  * as the only gate.
  *
  * FAIL-CLOSED: if OWNER_API_TOKEN is missing, the process refuses to start rather
@@ -65,7 +67,6 @@ const NEXT_PORT = parseInt(process.env.NEXT_PORT || "4601", 10);
 const API_PORT = parseInt(process.env.API_PORT || "8000", 10);
 const OWNER_TOKEN = (process.env.OWNER_API_TOKEN || "").trim();
 const SHARED_SECRET = (process.env.GATEWAY_SHARED_SECRET || "").trim();
-const REQUIRE_ACCESS_JWT = process.env.REQUIRE_ACCESS_JWT === "1";
 const PW_HASH = (process.env.DIRCOMEDIA_MASTER_PASSWORD_HASH || "").trim();
 const SESSION_SECRET = (process.env.DIRCOMEDIA_SESSION_SECRET || "").trim();
 
@@ -141,10 +142,9 @@ const server = http.createServer((req, res) => {
   }
 
   // ---- IDENTITY GATE -------------------------------------------------------
-  // A request is allowed if it proves itself one of four ways. The master
+  // A request is allowed if it proves itself one of three ways. The master
   // password is the gate for public traffic; the rest keep local/owner/CI
   // tooling working exactly as before.
-  const accessJwt = req.headers["cf-access-jwt-assertion"];
   const hasSecret = SHARED_SECRET && safeEqual(req.headers["x-gateway-secret"] || "", SHARED_SECRET);
   const viaTunnel = Boolean(req.headers["cf-ray"] || req.headers["cf-connecting-ip"]);
   const clientIp = req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "unknown";
@@ -225,12 +225,12 @@ const server = http.createServer((req, res) => {
   // binds 127.0.0.1, so anything without Cloudflare headers is already on the
   // machine. This is what keeps local owner access frictionless.
   const isLoopback = !viaTunnel;
-  const allowed = Boolean(session) || hasSecret || accessJwt || isLoopback;
+  const allowed = Boolean(session) || hasSecret || isLoopback;
 
   // This single public callback authenticates with the wizard's single-use state.
   // A cross-site return from Reddit does not carry the owner's Strict cookie.
   const redditCallback = req.method === "GET" && url.split("?")[0] === "/api/v1/oauth/reddit/callback";
-  if (!redditCallback && (!allowed || (REQUIRE_ACCESS_JWT && viaTunnel && !accessJwt && !hasSecret && !session))) {
+  if (!redditCallback && !allowed) {
     // API callers get JSON they can act on; browsers get sent to the login page.
     // The old dead-end 403 "locked" page is deliberately gone — it could never be
     // resolved by the person reading it.
@@ -287,13 +287,12 @@ const server = http.createServer((req, res) => {
 // Support websockets/HMR passthrough to Next so the dashboard stays interactive.
 server.on("upgrade", (req, socket, head) => {
   const okSecret = SHARED_SECRET && safeEqual(req.headers["x-gateway-secret"] || "", SHARED_SECRET);
-  const okAccess = Boolean(req.headers["cf-access-jwt-assertion"]);
   const fromInternet = Boolean(req.headers["cf-ray"] || req.headers["cf-connecting-ip"]);
   // The session cookie must count here too — a logged-in browser opens websockets
   // for Next HMR/live updates, and rejecting them would break the dashboard for
   // exactly the person who just authenticated.
   const okSession = Boolean(auth.verifySession(auth.parseCookies(req.headers.cookie)[auth.COOKIE], SESSION_SECRET));
-  if (fromInternet && !okAccess && !okSecret && !okSession) {
+  if (fromInternet && !okSecret && !okSession) {
     socket.destroy();
     return;
   }
@@ -316,5 +315,5 @@ server.on("upgrade", (req, socket, head) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`[gateway] listening 127.0.0.1:${PORT} → next :${NEXT_PORT}, api :${API_PORT}`);
-  console.log(`[gateway] locks: master-password=ON shared-secret=ON access-jwt=${REQUIRE_ACCESS_JWT ? "REQUIRED" : "optional"}`);
+  console.log(`[gateway] locks: master-password=ON shared-secret=ON`);
 });

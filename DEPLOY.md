@@ -110,8 +110,9 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "x-gateway-secret: $SEC" \
 
 To open it to a normal browser session, attach **Cloudflare Access** (Google SSO,
 owner email only) to `dircomedia.vintaclectic.com` in Zero Trust — that hostname
-is in the vintaclectic account, which we provably control — then set
-`REQUIRE_ACCESS_JWT=1` in `backend/.env`. No new Cloudflare login required.
+is in the vintaclectic account, which we provably control. The gateway ignores
+the Access header until code verifies its signature (MCT57SQ, 2026-12-22: it used
+to trust any value, which let anyone in), so the master password still applies.
 
 ---
 
@@ -393,7 +394,7 @@ hostname:
 
 ```bash
 ROUTE_DASHBOARD=1 bash /home/vinta/dircomedia/scripts/setup-tunnel.sh
-# then set REQUIRE_ACCESS_JWT=1 in backend/.env and restart the gateway
+# the master password still applies: the gateway does not accept Access headers
 ```
 
 ---

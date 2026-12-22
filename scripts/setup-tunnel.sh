@@ -214,7 +214,7 @@ EOF
   # Dashboard deliberately NOT routed (Scope A of the U6PAFU2 decision doc):
   # the dashboard stays LOCAL at http://127.0.0.1:4600. To publish it later,
   # re-run with ROUTE_DASHBOARD=1 — and set up Cloudflare Access (Google SSO,
-  # owner email only) on the hostname FIRST, then flip REQUIRE_ACCESS_JWT=1.
+  # owner email only) on the hostname FIRST (the master password still applies).
 EOF
   fi
 
