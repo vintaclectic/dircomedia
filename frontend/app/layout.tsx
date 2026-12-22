@@ -19,7 +19,12 @@ const sans = localFont({
 export const metadata: Metadata = {
   title: { default: "DirCo Media · Campaign desk", template: "%s · DirCo Media" },
   description: "Campaign review, production and publishing for DirCo Media.",
-  icons: { icon: "/dirco-logo.svg", shortcut: "/dirco-logo.svg", apple: "/dirco-logo.svg" },
+  manifest: "/manifest.webmanifest",
+  // Opaque PNGs only: a transparent icon gets a white disc on Android. The gateway serves these without a login.
+  icons: {
+    icon: { url: "/icons/dircomedia-192.png", sizes: "192x192", type: "image/png" },
+    apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+  },
 };
 
 // Runs before first paint, so a dark desk never flashes white. No saved choice means the device decides.

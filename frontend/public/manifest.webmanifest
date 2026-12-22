@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "DirCo Media",
+  "short_name": "DirCo Media",
+  "description": "Campaign desk for DirCo Media.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020205",
+  "theme_color": "#020205",
+  "icons": [
+    { "src": "/icons/dircomedia-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/dircomedia-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/dircomedia-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

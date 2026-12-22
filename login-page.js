@@ -22,6 +22,9 @@ function loginPage({ error = "", locked = false, retryAfter = 0 } = {}) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Owner sign in · Dirco Media</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/dircomedia-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
 <style>
   :root{color-scheme:light;--paper:#f5f3ed;--sheet:#fffdf7;--ink:#26251f;--muted:#65645c;--rule:#c8c4b7;--accent:#a32d17}
   *{box-sizing:border-box}

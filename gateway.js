@@ -99,6 +99,27 @@ function safeEqual(a, b) {
 // because they are machine-to-machine only.
 const DENY = [/^\/api\/v1\/projects\/seed$/];
 
+// ---- PUBLIC ICON FILES (MCT57SQ) -------------------------------------------
+// Phones fetch the manifest and home-screen icons without the session cookie, so
+// behind the login they got a redirect and drew the logo on a white disc.
+// Exact paths only, read into memory once at startup: no request text ever
+// reaches the filesystem, Next or the API. A missing file is left out of the map
+// and stays behind the login.
+const PUBLIC_FILES = new Map();
+for (const [route, type] of [
+  ["/manifest.webmanifest", "application/manifest+json"],
+  ["/icons/dircomedia-192.png", "image/png"],
+  ["/icons/dircomedia-512.png", "image/png"],
+  ["/icons/dircomedia-maskable-512.png", "image/png"],
+  ["/icons/apple-touch-icon.png", "image/png"],
+]) {
+  try {
+    PUBLIC_FILES.set(route, { type, body: fs.readFileSync(path.join(__dirname, "frontend/public", route)) });
+  } catch (e) {
+    console.error(`[gateway] public file ${route} not loaded: ${e.message}`);
+  }
+}
+
 const server = http.createServer((req, res) => {
   const url = req.url || "/";
 
@@ -106,6 +127,17 @@ const server = http.createServer((req, res) => {
   if (url === "/__gateway/health") {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify({ status: "ok", service: "dircomedia-gateway" }));
+  }
+
+  const publicFile = req.method === "GET" && PUBLIC_FILES.get(url);
+  if (publicFile) {
+    res.writeHead(200, {
+      "content-type": publicFile.type,
+      "content-length": publicFile.body.length,
+      "cache-control": "public, max-age=3600",
+      "x-content-type-options": "nosniff",
+    });
+    return res.end(publicFile.body);
   }
 
   // ---- IDENTITY GATE -------------------------------------------------------
