@@ -367,3 +367,24 @@ def test_editorial_fallback_fills_each_missing_format(monkeypatch, partial):
         if key == "dirhaven":
             assert next(i for i in ideas if i["kind"] == "reel")["voiceover"] == LINE
             assert (model == "fixture:model") == partial
+
+
+def test_every_board_fact_gets_its_turn_when_no_model_answers(monkeypatch):
+    async def none(*args, **kwargs):
+        raise llm.NoModelAvailable("down")
+    monkeypatch.setattr(llm, "complete", none)
+    facts = daily.load_brand_voice("ctb").facts
+    seen = []
+    for turn in range(740000, 740000 + (len(facts) + 1) // 2):
+        ideas, _, _ = asyncio.run(daily.ideas_for("ctb", [], [], turn))
+        assert {i["kind"] for i in ideas} == {"x", "reddit", "reel"}
+        seen += [i["text"].rstrip(".") for i in ideas if i["kind"] == "x"]
+    assert set(seen) == {f.rstrip(".") for f in facts}
+
+
+def test_board_price_is_never_separated_from_what_it_covers():
+    voice = daily.load_brand_voice("ctb")
+    priced = [f for f in voice.facts if "$" in f]
+    assert len(priced) == 1 and "web address" in priced[0] and "separately" in priced[0]
+    assert "vintaclectic" not in " ".join(voice.facts)
+    assert daily.turned([], 5) == []

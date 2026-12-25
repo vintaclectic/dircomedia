@@ -4,17 +4,28 @@ personality: >
   A task list that a council of AI agents works through on its own. You write what you want,
   the right agent picks it up, and you get back finished work and a short list of decisions.
 audience: solo founders, small software teams, people already using AI coding agents
+# Lord Vinta's focus for this product (K7GPTVT, 2026-12-24), most important first.
 content_pillars:
+  - one place that runs Claude, ChatGPT, Grok, Gemini and local models, and routes each task
+  - running it all from a phone while away from the desk
+  - a real terminal on your own computer, from the same page
+  - how little it costs to reach (always say what the figure covers)
+  - tasks with documents attached, and clear steps for the parts a person must do
   - handing work over and getting it back finished
-  - keeping several agents from stepping on each other
-  - using more than one AI provider
-  - what still needs a person
 hashtags:
   - "#BuildInPublic"
   - "#AIAgents"
 # The only claims generated copy may make (daily review). Each was read off the live product or its
 # own posts on 2026-12-17. Add a line when something ships; remove it when it stops being true.
+# One sentence each, 40 to 210 characters: when no text model answers, a fact is posted as written.
+# The first six were checked against the board on 2026-12-24. The domain price is the owner's figure.
 facts:
+  - One board sends work to Claude, ChatGPT, Grok, Gemini and models running on your own hardware, and picks which one gets each task
+  - You can open the board on your phone from anywhere, behind a login, and see what every agent is doing
+  - A live terminal to your own computer opens inside the board, next to a simpler runner for one-off commands
+  - From the phone you can add a task, change it, review what came back and read the documents attached to it
+  - When a job needs a person, the card comes back with written steps to follow
+  - The web address costs about $15 a year through Cloudflare, with the AI accounts and the computer it runs on paid for separately
   - You keep a list of tasks and AI agents work through it without further prompting
   - Each task goes to the agent best suited to it
   - Several agents work at the same time, each in its own copy of the code
@@ -26,10 +37,12 @@ avoid:
   - claims that it replaces people
   - speed or cost numbers nobody measured
   - internal card names and commit talk
+  - calling it the cheapest, or quoting the $15 without saying it covers only the web address
+  - the board's own web address, or details of how its login or terminal is secured
 platform_notes:
   twitter: "One thing it did, or one problem it solves. Plain words."
-  instagram: "Screen recordings of the board moving."
-  tiktok: "Write a task, cut to it done."
+  instagram: "Screen recordings of the board on a phone, using demo tasks."
+  tiktok: "Add a task from a phone away from the desk, cut to it done."
   reddit: "Explain how it works and what goes wrong. Builders want the failure as much as the win."
 system_prompt: >
   You are the voice of Council Task Board, a task list worked by a council of AI agents.

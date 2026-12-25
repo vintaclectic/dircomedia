@@ -154,7 +154,7 @@ Return only JSON:
 Rules: plain words. Never invent a number, user count, quote, price, date or feature. No hype, no hashtags in X posts,
 no links (they are added later), no emoji, no em dashes. Shots must be filmable with a phone or a screen recorder,
 and must not name a button, key or menu that is not in the facts.
-If nothing changed today, use a lasting fact and do not call it new."""
+If nothing changed today, use a lasting fact and do not call it new. Prefer the facts nearest the top of the list."""
 
 OVERVIEW = """Today's public changes by project:
 {changes}
@@ -241,17 +241,23 @@ def editorial_ideas(key: str, facts: list[str], changes: list[str], posted: list
     return check_ideas(key, raw, " ".join(lines), posted, communities)
 
 
-async def ideas_for(key: str, changes: list[str], posted: list[str]) -> tuple[list[dict], str, str | None]:
+def turned(facts: list[str], turn: int) -> list[str]:
+    """Start two facts further on each day, so a quiet project works through its whole list."""
+    at = turn * 2 % len(facts) if facts else 0
+    return [*facts[at:], *facts[:at]]
+
+
+async def ideas_for(key: str, changes: list[str], posted: list[str], turn: int = 0) -> tuple[list[dict], str, str | None]:
     """(ideas, angle, model). With no model, the day's own public lines are the ideas, and the brief says so."""
     name, brand_file, link, _ = catalog.PROJECTS.get(key, (catalog.project_name(key), key, None, key))
     brand = load_brand_voice(brand_file or key)
-    facts, communities = brand.facts or [brand.personality], brand.communities
+    facts, communities = turned(brand.facts, turn) or [brand.personality], brand.communities
     source = "\n".join([*facts, *changes])
     prompt = ASK.format(name=name, link=link or "none", facts="\n".join(f"- {f}" for f in facts),
                         changes="\n".join(f"- {c}" for c in changes) or "- nothing public today",
                         posted="\n".join(f"- {p[:200]}" for p in posted[:12]) or "- nothing yet",
                         communities=", ".join("r/" + c for c in communities) or "none")
-    fallback = editorial_ideas(key, brand.facts, changes, posted, communities)
+    fallback = editorial_ideas(key, turned(brand.facts, turn), changes, posted, communities)
     used = None
     for _ in range(2):              # a reply that fails every check earns one more try
         try:
@@ -345,7 +351,7 @@ async def build(db, day: str, now: datetime | None = None) -> dict:
     ideas, angles, models = [], {}, []
     for key in projects:            # one at a time: the free models refuse bursts
         said = [i["body"] for i in live if i["project"] == key and i["body"]][:40]
-        found, angle, used = await ideas_for(key, changes.get(key, []), said)
+        found, angle, used = await ideas_for(key, changes.get(key, []), said, date.fromisoformat(day).toordinal())
         ideas += found
         angles[key] = angle
         models.append(used)
