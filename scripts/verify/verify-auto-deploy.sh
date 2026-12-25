@@ -12,7 +12,9 @@ cat > "$T/bin/pm2" <<'S'
 #!/bin/sh
 case "$1" in
   pid) if [ -f "$HOME/loop" ] && [ "$2" = "$(cat "$HOME/loop")" ]; then echo x >> "$HOME/n"; wc -l < "$HOME/n"; else echo 123; fi ;;
-  restart) echo "$2" >> "$HOME/restarts" ;;
+  describe) exit 0 ;;
+  restart) echo "restart $2" >> "$HOME/trace"; printf '%s\n' "$*" >> "$HOME/restart-args"
+           case "$2" in *ecosystem.config.js) echo "$4" ;; *) echo "$2" ;; esac >> "$HOME/restarts" ;;
 esac
 S
 # unhealthy whenever the checkout contains backend/app/BROKEN
@@ -28,11 +30,24 @@ mkdir -p backend/app scripts; echo 'x = 1' > backend/app/a.py; printf '.venv/\n'
 git add -A; git commit -qm one; git push -q origin main
 git clone -q "$T/origin.git" "$T/srv"
 mkdir -p "$T/srv/backend/.venv/bin"
-printf '#!/bin/sh\ncat "$HOME/active" 2>/dev/null\n' > "$T/srv/backend/.venv/bin/python"; chmod +x "$T/srv/backend/.venv/bin/python"
+cat > "$T/srv/backend/.venv/bin/python" <<'S'
+#!/bin/sh
+case "$*" in
+  "-I -c"*) echo venv >> "$HOME/syntax"; exec python3 "$@" ;;
+  *app.schema_sync*) echo sync >> "$HOME/trace"; [ ! -f "$HOME/no-sync" ] ;;
+  *"control cancel_consumer"*) echo "cancel $(git -C "$HOME/srv" rev-parse HEAD)" >> "$HOME/trace"
+     if [ -f "$HOME/late" ]; then cp "$HOME/late" "$HOME/active"; fi ;;
+  *"control add_consumer"*) echo add >> "$HOME/trace"; [ ! -f "$HOME/no-add" ] ;;
+  *"inspect active"*) cat "$HOME/active" 2>/dev/null ;;
+  *"inspect reserved"*) cat "$HOME/reserved" 2>/dev/null || echo '{"c": []}' ;;
+  *"inspect scheduled"*) cat "$HOME/scheduled" 2>/dev/null || echo '{"c": []}' ;;
+esac
+S
+chmod +x "$T/srv/backend/.venv/bin/python"
 echo '{"celery@t": []}' > "$T/active"
 
 push(){ (cd "$T/dev" && mkdir -p "$(dirname "$1")" && echo "$2" > "$1" && git add -A && git commit -qm "$1" && git push -q origin main); }
-run(){ : > "$T/restarts"; : > "$T/log"; REPO="$T/srv" STATE="$T" LOGF="$T/log" WORKLOG=/nonexistent HEALTH_TRIES=1 SETTLE=0 bash "$SCRIPT" "$@" >/dev/null 2>&1; }
+run(){ : > "$T/restarts"; : > "$T/log"; : > "$T/trace"; : > "$T/restart-args"; DRAIN_SECS=0 DRAIN_POLL=0 REPO="$T/srv" STATE="$T" LOGF="$T/log" WORKLOG=/nonexistent HEALTH_TRIES=1 SETTLE=0 bash "$SCRIPT" "$@" >/dev/null 2>&1; }
 head_of(){ git -C "$1" rev-parse HEAD; }
 synced(){ [ "$(head_of "$T/srv")" = "$(head_of "$T/dev")" ]; }
 
@@ -95,11 +110,48 @@ push backend/app/a.py 'x = 9'; good=$(head_of "$T/srv"); echo dircomedia-worker 
 ok "a crash-looping worker rolls back" '[ "$(head_of "$T/srv")" = "$good" ] && grep -q "did not stay up" "$T/log"'
 rm "$T/loop"
 
-# idle at the first check, busy at the second
-push backend/app/a.py 'x = 10'
-printf '#!/bin/sh\necho x >> "$HOME/asks"\n[ "$(wc -l < "$HOME/asks")" = 1 ] && cat "$HOME/active" || echo "{\\"c\\": [1]}"\n' > "$T/srv/backend/.venv/bin/python"; run
-ok "a post that starts mid-deploy is not interrupted" '[ ! -s "$T/restarts" ] && grep -q "became busy" "$T/log"'
-printf '#!/bin/sh\ncat "$HOME/active"\n' > "$T/srv/backend/.venv/bin/python"; run
-ok "and the restart happens once it is idle" 'grep -qx dircomedia-worker "$T/restarts"'
+push backend/app/a.py 'x = 10'; before=$(head_of "$T/srv"); run
+ok "the worker stops taking tasks before the code moves" '[ "$(head -1 "$T/trace")" = "cancel $before" ] && synced'
+ok "worker restarts from the ecosystem file only when there is one" 'grep -qx "restart dircomedia-worker --update-env" "$T/restart-args"'
+push ecosystem.config.js 'x'; push backend/app/a.py 'x = 11'; run
+ok "with an ecosystem file the worker restart reads it (kill_timeout)" 'grep -q "ecosystem.config.js --only dircomedia-worker --update-env" "$T/restart-args"'
+ok "syntax is checked by the venv python" '[ -s "$T/syntax" ]'
+
+push backend/app/a.py 'x = 12'; echo '{"c": [{"id":"r"}]}' > "$T/reserved"; run
+ok "a busy worker is not even paused" '! synced && [ ! -s "$T/restarts" ] && ! grep -q cancel "$T/trace"'
+rm "$T/reserved"; echo '{"c": [{"id":"late"}]}' > "$T/late"; run
+ok "a task that slips in during the pause defers, nothing changed, queues resumed" '! synced && [ ! -s "$T/restarts" ] && grep -qx add "$T/trace" && [ ! -f "$T/.dircomedia-worker-quiet" ]'
+rm "$T/late"; echo '{"celery@t": []}' > "$T/active"; echo '{"c": [{"eta":"soon"}]}' > "$T/scheduled"; run
+ok "a pending retry timer defers" '! synced && [ ! -s "$T/restarts" ]'
+rm "$T/scheduled"; : > "$T/active"; run --now
+ok "--now restarts even if the worker did not drain" 'synced && grep -qx dircomedia-worker "$T/restarts" && grep -q "did not drain\|--now" "$T/log"'
+echo '{"celery@t": []}' > "$T/active"
+
+touch "$T/.dircomedia-worker-quiet"; run
+ok "a mark left by a killed run resumes the queues" 'grep -qx add "$T/trace" && [ ! -f "$T/.dircomedia-worker-quiet" ]'
+touch "$T/.dircomedia-worker-quiet" "$T/.dircomedia-deploy-paused"; run
+ok "also while paused" 'grep -qx add "$T/trace" && [ ! -f "$T/.dircomedia-worker-quiet" ]'
+rm "$T/.dircomedia-deploy-paused"; touch "$T/.dircomedia-worker-quiet" "$T/no-add"; run
+ok "the mark stays until the worker answers" '[ -f "$T/.dircomedia-worker-quiet" ]'
+rm "$T/no-add"; run
+
+push backend/app/schema_sync.py '# x'; run; ok "schema is synced before the restart" '[ "$(grep -n -m1 sync "$T/trace" | cut -d: -f1)" -lt "$(grep -n -m1 "^restart" "$T/trace" | cut -d: -f1)" ]'
+push backend/app/a.py 'x = 13'; touch "$T/no-sync"; good=$(head_of "$T/srv"); run
+ok "a column the database cannot take rolls back with services untouched" '[ "$(head_of "$T/srv")" = "$good" ] && [ ! -s "$T/restarts" ] && grep -q "new model columns" "$T/log" && [ ! -f "$T/.dircomedia-worker-quiet" ]'
+rm "$T/no-sync"
+
+push backend/app/a.py 'x = 16'; git -C "$T/srv" pull -q origin main; echo '{"c": [1]}' > "$T/active"; run
+ok "a run that died mid-deploy drains a busy worker instead of walking away" 'grep -q cancel "$T/trace" && [ ! -s "$T/restarts" ]'
+echo '{"celery@t": []}' > "$T/active"; run
+# the new worker is busy by the time the health check fails
+push backend/app/BROKEN 1
+printf '#!/bin/sh\n[ ! -f "$HOME/srv/backend/app/BROKEN" ] || { echo "{\\"c\\": [1]}" > "$HOME/active"; exit 1; }\n' > "$T/bin/curl"; run
+ok "rollback pauses even a busy worker before restarting it" '[ "$(grep -c "^cancel" "$T/trace")" = 6 ] && grep -q "did not drain before the rollback" "$T/log"'
+(cd "$T/dev" && git rm -q backend/app/BROKEN && git commit -qm unbreak2 && git push -q origin main); echo '{"celery@t": []}' > "$T/active"; run
+
+# node version: taken from what is installed, not written in the script
+for v in 20.1.0 24.0.0; do mkdir -p "$T/.nvm/versions/node/v$v/bin" "$T/.nvm/alias"; cp "$T/bin/pm2" "$T/.nvm/versions/node/v$v/bin/pm2"; printf 'echo %s >> "$HOME/which"\n' $v | sed -i '1r /dev/stdin' "$T/.nvm/versions/node/v$v/bin/pm2"; done
+: > "$T/which"; push backend/app/a.py 'x = 14'; run; ok "newest installed node with pm2 is used" '[ "$(sort -u "$T/which")" = 24.0.0 ]'
+echo 20 > "$T/.nvm/alias/default"; : > "$T/which"; push backend/app/a.py 'x = 15'; run; ok "the nvm default alias wins" '[ "$(sort -u "$T/which")" = 20.1.0 ]'
 
 echo "$PASS passed, $FAIL failed"; [ $FAIL = 0 ]

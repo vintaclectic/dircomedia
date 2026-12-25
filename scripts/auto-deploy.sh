@@ -9,12 +9,24 @@
 #   pause:  touch ~/.dircomedia-deploy-paused     resume: rm ~/.dircomedia-deploy-paused
 #   log:    ~/logs/dircomedia-deploy.log          every deploy also writes a Work Journal row
 #   now:    bash ~/dircomedia/scripts/auto-deploy.sh --now   (ignores a busy worker / a bad mark)
+#   drain:  the worker takes no new task from before the code changes until its restart
 #   undo:   crontab -e, delete the #DIRCOMEDIA-AUTODEPLOY# line
 #
 # Everything sits in functions so that replacing this file mid-run cannot change what runs.
 
 set -uo pipefail
-export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH:/usr/local/bin:/usr/bin:/bin"
+export PATH="$PATH:/usr/local/bin:/usr/bin:/bin"
+
+# The nvm bin directory that has pm2: the default alias first, else the newest. No version is written here.
+use_node(){
+  local want d
+  want=$(cat "$HOME/.nvm/alias/default" 2>/dev/null); want=${want#v}
+  for d in "$HOME/.nvm/versions/node/v${want:-none}" "$HOME/.nvm/versions/node/v${want:-none}".* \
+           $(ls -d "$HOME"/.nvm/versions/node/v* 2>/dev/null | sort -rV); do
+    [ -x "$d/bin/pm2" ] && { export PATH="$d/bin:$PATH"; return 0; }
+  done
+  return 0
+}
 
 log(){ echo "$(date -Iseconds) $*" >> "$LOGF"; echo "$*"; }
 
@@ -27,13 +39,41 @@ journal(){ # result, summary
 changed(){ echo "$CHANGED" | grep -qE "$1"; }
 
 # A worker task interrupted by a restart is redelivered (task_acks_late), and a redelivered
-# post is a risk to the account. Unknown counts as busy.
-worker_busy(){
-  [ "$(pm2 pid dircomedia-worker 2>/dev/null | head -1)" -gt 0 ] 2>/dev/null || return 1
-  local out
-  out=$(cd "$REPO/backend" && timeout 40 .venv/bin/python -m celery -A app.workers.celery_app inspect active --json -t 5 2>/dev/null | tail -1)
-  echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d and not any(d.values()) else 1)' 2>/dev/null && return 1
-  return 0
+# post is a risk to the account. So the worker stops taking tasks BEFORE any code changes, and
+# stays that way until it is restarted or the deploy gives up. Queued tasks wait in Redis.
+celery_ctl(){ (cd "$REPO/backend" && timeout 40 .venv/bin/python -m celery -A app.workers.celery_app "$@" 8>&- 9>&-); }
+
+# Nothing running, reserved, or waiting on a retry timer. No answer counts as busy.
+worker_idle(){
+  local what
+  for what in active reserved scheduled; do
+    celery_ctl inspect "$what" --json -t 5 2>/dev/null | tail -1 \
+      | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d and not any(d.values()) else 1)' 2>/dev/null \
+      || return 1
+  done
+}
+
+resume_worker(){
+  [ -f "$QUIET" ] || return 0
+  local q ok=1
+  for q in $QUEUES; do celery_ctl control add_consumer "$q" -t 5 >/dev/null 2>&1 || ok=0; done
+  # the mark stays until the worker has answered, so a later run tries again
+  [ $ok = 1 ] && { rm -f "$QUIET"; log "worker takes tasks again"; return 0; }
+  log "WARNING: could not resume the worker's queues; retrying on the next run"; return 1
+}
+
+quiesce_worker(){ # "drain": pause it even if it is busy now, and wait for it
+  [ "$(pm2 pid dircomedia-worker 2>/dev/null | head -1)" -gt 0 ] 2>/dev/null || return 0
+  local q end=$((SECONDS + DRAIN_SECS))
+  # A worker already busy is left alone: pausing it would hold up other posts for nothing.
+  [ "${1:-}" = drain ] || worker_idle || return 1
+  touch "$QUIET"
+  for q in $QUEUES; do celery_ctl control cancel_consumer "$q" -t 5 >/dev/null 2>&1 || return 1; done
+  while :; do
+    sleep "$DRAIN_POLL"   # a message already on its way shows up before we look
+    worker_idle && return 0
+    [ $SECONDS -lt $end ] || return 1
+  done
 }
 
 # The API is healthy only when /health answers AND pm2's own process holds the port
@@ -50,7 +90,14 @@ healthy(){
   return 1
 }
 
-restart(){ pm2 restart "$1" --update-env >/dev/null 2>&1 8>&- 9>&- && log "restarted $1" && RESTARTED="$RESTARTED $1"; }
+restart(){
+  local args=("$1")
+  [ "$1" = dircomedia-worker ] && [ -f "$REPO/ecosystem.config.js" ] && args=("$REPO/ecosystem.config.js" --only "$1")
+  pm2 restart "${args[@]}" --update-env >/dev/null 2>&1 8>&- 9>&- || return 1
+  # a restarted worker listens on all its queues again
+  [ "$1" = dircomedia-worker ] && rm -f "$QUIET"
+  log "restarted $1"; RESTARTED="$RESTARTED $1"
+}
 
 install_deps(){
   if changed '^backend/requirements.*\.txt$'; then
@@ -62,6 +109,12 @@ install_deps(){
   if changed '^frontend/'; then
     (cd "$REPO/frontend" && npm run build) >>"$LOGF" 2>&1 || return 1
   fi
+}
+
+# Columns a model has and the database lacks (create_all never adds them).
+sync_schema(){
+  changed '^backend/(app/|requirements)' && [ -f "$REPO/backend/app/schema_sync.py" ] || return 0
+  (cd "$REPO/backend" && timeout 120 .venv/bin/python -m app.schema_sync) >>"$LOGF" 2>&1
 }
 
 restart_changed(){
@@ -96,6 +149,7 @@ rollback(){
   install_deps || log "WARNING: rebuilding the previous version failed"
   # nothing restarted yet means the services still run the previous code: leave them be
   if [ -n "$RESTARTED" ]; then
+    changed "$BACKEND_RE" && { quiesce_worker drain || log "WARNING: the worker did not drain before the rollback restart"; }
     restart_changed
     healthy && log "previous version restored and healthy" || log "WARNING: still unhealthy after rollback"
   fi
@@ -138,31 +192,35 @@ deploy(){
   fi
 
   CHANGED=$(git diff --name-only "$OLD" "$NEW")
-  if [ $NOW = 0 ] && changed "$BACKEND_RE" && worker_busy; then
-    log "waiting: the worker is busy (or did not answer); ${NEW:0:7} deploys on a later run"; exit 0
+  # --now, or an earlier run that died after moving the code: old services already see new files,
+  # so a busy worker is waited for, not left running
+  local how=""
+  { [ $NOW = 1 ] || [ "$head" != "$OLD" ]; } && how=drain
+  if changed "$BACKEND_RE" && ! quiesce_worker $how; then
+    if [ $NOW = 0 ]; then
+      log "waiting: the worker is busy (or did not answer); ${NEW:0:7} deploys on a later run"; exit 0
+    fi
+    log "WARNING: --now restarts a worker that did not drain"
   fi
 
   mark "$OLD"
   log "deploying ${OLD:0:7} → ${NEW:0:7}: $(git log -1 --format=%s "$NEW" | cut -c1-120)"
   git reset -q --keep "$NEW" || { log "could not move to ${NEW:0:7}"; exit 1; }
 
-  local f
+  local f PY="$REPO/backend/.venv/bin/python"   # the interpreter that will run the code
   for f in $(echo "$CHANGED" | grep -E '^backend/.*\.py$'); do
-    [ -f "$f" ] && { python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$f" 2>>"$LOGF" || rollback "syntax error in $f"; }
+    [ -f "$f" ] && { "$PY" -I -c 'import ast,sys; ast.parse(open(sys.argv[1],"rb").read())' "$f" 2>>"$LOGF" || rollback "syntax error in $f"; }
   done
   for f in $(echo "$CHANGED" | grep -E "$GATEWAY_RE"); do
     [ -f "$f" ] && { node --check "$f" 2>>"$LOGF" || rollback "syntax error in $f"; }
   done
 
   install_deps || rollback "dependency install or frontend build failed"
-  # asked again: installing and building take minutes, and a post may have started meanwhile
-  if [ $NOW = 0 ] && changed "$BACKEND_RE" && worker_busy; then
-    log "waiting: the worker became busy; services restart on a later run"; exit 0
-  fi
+  sync_schema || rollback "the database cannot take the new model columns"
   restart_changed || rollback "a service did not restart"
   healthy || rollback "API not healthy after deploy"
   stayed_up || rollback "a restarted service did not stay up"
-  changed '^ecosystem\.config\.js$' && log "NOTE: ecosystem.config.js changed; pm2 definitions are not re-applied automatically"
+  changed '^ecosystem\.config\.js$' && log "NOTE: ecosystem.config.js changed; only the worker's pm2 definition is re-applied, when it restarts"
 
   rm -f "$BAD"; mark "$NEW"
   log "DEPLOYED ${NEW:0:7}"
@@ -194,12 +252,19 @@ main(){
   case "${1:-}" in --now) NOW=1 ;; --install) install=1 ;; esac
   mkdir -p "$(dirname "$LOGF")"
   exec 9>"$STATE/.dircomedia-deploy.lock"; flock -n 9 || exit 0
-  [ -f "$STATE/.dircomedia-deploy-paused" ] && exit 0
   # same lock as dircomedia-guard.sh, so it does not "heal" services in the middle of a deploy
   exec 8>"$STATE/.dircomedia-guard.lock"; flock -n 8 || exit 0
+  QUIET="$STATE/.dircomedia-worker-quiet"; QUEUES="content video distribution"
+  DRAIN_SECS="${DRAIN_SECS:-180}"; DRAIN_POLL="${DRAIN_POLL:-2}"
+  use_node
+  command -v pm2 >/dev/null || { log "REFUSED: pm2 not found"; exit 1; }
   cd "$REPO" || exit 1
+  # however this run ends, the worker is not left deaf; the call here covers a run that was killed
+  trap resume_worker EXIT
+  resume_worker
+  [ -f "$STATE/.dircomedia-deploy-paused" ] && exit 0
   if [ $install = 1 ]; then
-    ( deploy ) || exit 1
+    ( trap resume_worker EXIT; deploy ) || exit 1
     install_cron
   else
     deploy
