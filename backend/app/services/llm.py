@@ -23,10 +23,10 @@ except Exception:
     pass
 
 DEFAULT_CHAIN = (
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,"
+    "openrouter:nvidia/nemotron-3.5-lightning:free,"
     "openrouter:z-ai/glm-5.3:free,"
     "openrouter:google/gemma-4-31b-it:free,"
-    "openrouter:nvidia/nemotron-3.5-lightning:free,"
+    "openrouter:google/gemma-4-26b-a4b-it:free,"
     "anthropic:claude-haiku-5-5,"
     "openai:gpt-4o-mini,"
     "ollama:qwen2.5:3b"
@@ -59,8 +59,13 @@ async def _ask(client: httpx.AsyncClient, vendor: str, model: str, system: str, 
         r.raise_for_status()
         return r.json()["message"]["content"]
     base = {"openrouter": "https://openrouter.ai/api/v1", "openai": "https://api.openai.com/v1"}[vendor]
+    body = {"model": model, "max_tokens": max_tokens, "messages": chat}
+    if vendor == "openrouter":
+        # Reasoning models otherwise spend the whole budget thinking and return empty content
+        # (measured 2026-12-25: nemotron-3.5-lightning, 3500 and 8000 tokens, content 0, finish=length).
+        body["reasoning"] = {"effort": "none"}
     r = await client.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {os.environ[KEYS[vendor]]}"},
-                          json={"model": model, "max_tokens": max_tokens, "messages": chat})
+                          json=body)
     r.raise_for_status()
     body = r.json()
     if body.get("error"):  # OpenRouter reports some upstream failures inside a 200
