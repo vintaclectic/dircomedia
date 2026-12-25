@@ -64,6 +64,8 @@ case "\$1" in
   *)     exit 0 ;;
 esac
 STUB
+# no real process list: the guard must never reap a live orphan from inside a test
+printf '#!/usr/bin/env bash\nexit 0\n' > "$BIN/ps"
 cat > "$BIN/pgrep" <<STUB
 #!/usr/bin/env bash
 [ "\$(cat "$T/pm2_up" 2>/dev/null)" = "0" ] && exit 1

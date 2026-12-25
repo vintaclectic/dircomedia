@@ -41,7 +41,8 @@
 # that times out yields a non-2xx code that is normalized to 000 and scored
 # as FAIL — never silently passed.
 #
-# Wiring (crontab): */2 * * * *  + @reboot sleep 60
+# Wiring (crontab): odd minutes + @reboot. Install with:  bash scripts/dircomedia-guard.sh --install
+# Odd minutes because auto-deploy.sh runs on even ones and holds this same lock.
 # ═══════════════════════════════════════════════════════════════════════
 set -uo pipefail
 
@@ -60,6 +61,15 @@ export NVM_DIR="/home/vinta/.nvm"
 export PATH="$PATH:/usr/local/bin:/usr/bin:/home/vinta/.nvm/versions/node/$(ls -1 /home/vinta/.nvm/versions/node 2>/dev/null | tail -1)/bin"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG"; }
+
+if [ "${1:-}" = "--install" ]; then
+    current=$(crontab -l) || { echo "not installing: could not read the crontab"; exit 1; }
+    case "$current" in *'#DIRCOMEDIA-GUARD#'*) echo "cron lines already present"; exit 0 ;; esac
+    cmd="/bin/bash /home/vinta/dircomedia/scripts/dircomedia-guard.sh >/dev/null 2>&1 #DIRCOMEDIA-GUARD#"
+    printf '%s\n%s\n%s\n' "$current" "1-59/2 * * * * $cmd" "@reboot sleep 60; $cmd" | crontab - \
+        && { echo "cron lines installed"; exit 0; }
+    exit 1
+fi
 
 # == Single-instance, but NEVER silently forever (MWNMNT9, 2026-11-18) ==
 # MEASURED 2026-11-18 00:4x: the lock file's mtime was 2026-11-18 00:08 (so
@@ -195,12 +205,33 @@ log "restoring dircomedia stack from ecosystem.config.js"
 # Reap celery orphaned by earlier restarts before adding new ones (PILEUP-2026-10-26).
 _orph=$(ps -eo pid=,ppid=,args= | awk '$2==1 && /celery -A app.workers.celery_app/ {print $1}')
 [ -n "$_orph" ] && { kill $_orph 2>/dev/null; log "reaped orphaned celery: $(echo $_orph | wc -w)"; }
-timeout 60 pm2 start "$ECOSYSTEM" --update-env >/dev/null 2>&1 9>&-
-# Any service that existed-but-was-stopped/errored gets an explicit restart
-# ('pm2 start <ecosystem>' only (re)starts entries it does not see as online).
+# all_healthy ran in a $(…) subshell, so its process list never reached this shell. Without
+# this line every service reads as offline and the whole stack gets bounced (R6TVPDA).
+JL=$(timeout 20 pm2 jlist 2>/dev/null 9>&-)
+# A shim orphaned by a lost PM2 daemon (PPID 1) keeps :4699, so PM2's own shim dies
+# on the taken port until it gives up (R6TVPDA: 610k restarts on brain-srv).
+if ! pm2_online dircomedia-shim; then
+    for _pg in $(ps -eo pid=,ppid=,args= | awk '$2==1 && /bash .*scripts\/open-dashboard\.sh/ {print $1}'); do
+        kill -- "-$_pg" 2>/dev/null && log "reaped orphaned shim (process group $_pg)"
+    done
+fi
+# Touch ONLY what is broken. `pm2 start <ecosystem>` without --only also restarts every
+# running app, and restarting a busy worker redelivers its post (R6TVPDA).
 for svc in $SERVICES; do
     if ! pm2_online "$svc"; then
-        timeout 30 pm2 restart "$svc" --update-env >/dev/null 2>&1 9>&-
+        log "starting $svc (missing or not online)"
+        timeout 60 pm2 start "$ECOSYSTEM" --only "$svc" >/dev/null 2>&1 9>&-
+    else
+        case "$svc" in
+            dircomedia-api)      url="http://127.0.0.1:8000/health" ;;
+            dircomedia-frontend) url="http://127.0.0.1:4601/" ;;
+            dircomedia-gateway)  url="http://127.0.0.1:4600/" ;;
+            dircomedia-shim)     url="http://127.0.0.1:4699/" ;;
+            *) continue ;;
+        esac
+        [ "$(http_code "$url")" = "200" ] && continue
+        log "restarting $svc (online but $url is not 200)"
+        timeout 30 pm2 restart "$svc" >/dev/null 2>&1 9>&-
     fi
 done
 
