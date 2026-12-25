@@ -25,7 +25,7 @@ EOS
 cat > "$T/bin/curl" <<EOS
 #!/usr/bin/env bash
 url="\${@: -1}"
-if [ -e "$T/port-down" ] && [[ "\$url" == *:\$(cat "$T/port-down")/* ]]; then printf 000; else printf 200; fi
+for p in \$(cat "$T/port-down" 2>/dev/null); do [[ "\$url" == *:\$p/* ]] && { printf 000; exit; }; done; printf 200
 EOS
 echo 'exit 0' > "$T/bin/pgrep"
 printf 'cat "%s/ps.txt" 2>/dev/null\n' "$T" > "$T/bin/ps"
@@ -54,6 +54,13 @@ check "dead port with service online: only the frontend restarted" '[ "$(cat "$T
 
 touch "$T/down-worker" "$T/down-beat"; run
 check "two down: those two started, nothing else" '[ "$(wc -l < "$T/calls")" = 2 ] && grep -q "only dircomedia-worker" "$T/calls" && grep -q "only dircomedia-beat" "$T/calls"'
+
+echo "4601 4600 4699" > "$T/port-down"; run
+check "hung frontend reddens gateway and shim too: only the frontend restarted" '[ "$(cat "$T/calls")" = "restart dircomedia-frontend" ]'
+
+touch "$T/down-frontend"; echo "4601 4600 4699" > "$T/port-down"; run
+check "stopped frontend with dependents red: one start, no restarts" '[ "$(wc -l < "$T/calls")" = 1 ] && grep -q "only dircomedia-frontend" "$T/calls"'
+rm -f "$T/port-down"
 
 echo "0 0 * * * true" > "$T/cron"; run --install; run --install
 check "install: two guard lines once, existing line kept" '[ "$(grep -c "#DIRCOMEDIA-GUARD#" "$T/cron")" = 2 ] && grep -q "^0 0 \* \* \* true" "$T/cron"'

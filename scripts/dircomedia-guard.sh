@@ -217,23 +217,25 @@ if ! pm2_online dircomedia-shim; then
 fi
 # Touch ONLY what is broken. `pm2 start <ecosystem>` without --only also restarts every
 # running app, and restarting a busy worker redelivers its post (R6TVPDA).
+started=0
 for svc in $SERVICES; do
-    if ! pm2_online "$svc"; then
-        log "starting $svc (missing or not online)"
-        timeout 60 pm2 start "$ECOSYSTEM" --only "$svc" >/dev/null 2>&1 9>&-
-    else
-        case "$svc" in
-            dircomedia-api)      url="http://127.0.0.1:8000/health" ;;
-            dircomedia-frontend) url="http://127.0.0.1:4601/" ;;
-            dircomedia-gateway)  url="http://127.0.0.1:4600/" ;;
-            dircomedia-shim)     url="http://127.0.0.1:4699/" ;;
-            *) continue ;;
-        esac
-        [ "$(http_code "$url")" = "200" ] && continue
-        log "restarting $svc (online but $url is not 200)"
-        timeout 30 pm2 restart "$svc" >/dev/null 2>&1 9>&-
-    fi
+    pm2_online "$svc" && continue
+    log "starting $svc (missing or not online)"
+    timeout 60 pm2 start "$ECOSYSTEM" --only "$svc" >/dev/null 2>&1 9>&-
+    started=1
 done
+# A dead port with every service online is a hung process. The shim proxies the gateway,
+# which proxies the frontend, so one fault reddens the ports above it: restart only the
+# first failing one, and none on a tick that started something (it may still be booting).
+if [ "$started" = 0 ]; then
+    for pair in api=8000/health frontend=4601/ gateway=4600/ shim=4699/; do
+        url="http://127.0.0.1:${pair#*=}"
+        [ "$(http_code "$url")" = "200" ] && continue
+        log "restarting dircomedia-${pair%%=*} (online but $url is not 200)"
+        timeout 30 pm2 restart "dircomedia-${pair%%=*}" >/dev/null 2>&1 9>&-
+        break
+    done
+fi
 
 # RE-CEMENT the dump so a reboot (or another watchdog's save during a future
 # outage) can no longer lose dircomedia. This is the half that breaks the
