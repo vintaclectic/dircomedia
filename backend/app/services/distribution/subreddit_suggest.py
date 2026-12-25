@@ -63,6 +63,7 @@ _cache: dict[str, tuple[float, dict | None]] = {}
 PROJECT_TOPIC = {  # project slug -> the lead community of its topic in TOPICS
     "dirhaven": "opendirectories", "dirhaven_app": "opendirectories", "dirrm player": "opendirectories",
     "dirmegle": "Omegle", "vintinuum": "LocalLLaMA", "agentis": "LocalLLaMA",
+    "ctb": "LocalLLaMA", "council_task_board": "LocalLLaMA",
     "witchventure": "witchcraft", "dirhaven_rp": "FiveM", "dircomedia": "socialmedia", "dirco": "socialmedia",
 }
 
