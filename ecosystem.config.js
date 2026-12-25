@@ -106,6 +106,9 @@ module.exports = {
       autorestart: true,
       max_restarts: 20,
       combine_logs: true,
+      // pm2 kills after 1.6s by default, which can cut a fan-out in half and leave the
+      // post stuck in "posting". Celery finishes the running task before it exits.
+      kill_timeout: 60000,
     },
     {
       // DirCoMedia's PUBLIC DASHBOARD tunnel (a7ed37e1-...), living in the

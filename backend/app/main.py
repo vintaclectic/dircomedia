@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine, Base
 from app.config import settings
+from app.schema_sync import add_missing_columns
 # Import every model module before create_all so the metadata is complete —
 # a model that isn't imported is a table that never gets created.
 from app.models import credential as _credential_models  # noqa: F401
@@ -15,6 +16,7 @@ from app.api.v1 import content, video, distribution, analytics, projects, settin
 async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(add_missing_columns)
 
     # ── OAuth redirect-URI sanity check (2026-09-25) ──
     # A redirect URI that names a path the app does not serve is invisible at
