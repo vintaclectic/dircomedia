@@ -66,6 +66,11 @@ async def _ask(client: httpx.AsyncClient, vendor: str, model: str, system: str, 
         body["reasoning"] = {"effort": "none"}
     r = await client.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {os.environ[KEYS[vendor]]}"},
                           json=body)
+    if r.status_code == 400 and "reasoning" in body and "reasoning" in r.text.lower():
+        # Some models refuse to run without it ("Reasoning is mandatory", measured on glm-5.3).
+        del body["reasoning"]
+        r = await client.post(f"{base}/chat/completions", headers={"Authorization": f"Bearer {os.environ[KEYS[vendor]]}"},
+                              json=body)
     r.raise_for_status()
     body = r.json()
     if body.get("error"):  # OpenRouter reports some upstream failures inside a 200

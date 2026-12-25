@@ -44,3 +44,21 @@ def test_empty_reasoning_reply_is_a_refusal_that_moves_on(monkeypatch):
     assert out == {"ok": True}
     assert used == "ollama:qwen2.5:3b"
     assert calls == ["openrouter:a/model:free", "ollama:qwen2.5:3b"]
+
+
+def test_model_that_requires_reasoning_is_asked_again_without_it(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x" * 40)
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        if "reasoning" in bodies[-1]:
+            return httpx.Response(400, json={"error": {"message": "Reasoning is mandatory for this endpoint and cannot be disabled."}})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await llm._ask(client, "openrouter", "z-ai/glm-5.3:free", "sys", "p", 3000)
+
+    assert asyncio.run(run()) == "OK"
+    assert len(bodies) == 2 and "reasoning" not in bodies[1]

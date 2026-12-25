@@ -25,3 +25,7 @@ Two faults in `dircomedia-guard.sh`: `pm2 start <ecosystem>` without `--only` re
 ## `pm2 restart <name>` keeps the old definition, and a busy check is not a drain — learned 2026-12-25, task JSB5NTC
 Measured with pm2 on a scratch `PM2_HOME`: after adding `kill_timeout` to the ecosystem file, `pm2 restart x` left it unset; `pm2 restart ecosystem.config.js --only x` applied it. Separately, "is the worker idle?" answered before an install says nothing about minutes later.
 **The rule:** restart from the ecosystem file (`--only`) when its settings matter. Before changing code under a queue worker, `control cancel_consumer` its queues, wait for active/reserved/scheduled to empty, and re-add them on every exit path (`scripts/auto-deploy.sh`). A new model column is added by `app/schema_sync.py`; a NOT NULL one needs a default or the deploy rolls back.
+
+## A provider-wide request switch can kill one model on that provider — learned 2026-12-25, task B2YVFB4
+
+**The rule:** after adding a parameter to every rung of a model chain, call each rung live. OpenRouter `reasoning: {effort: none}` revived nemotron and made glm-5.3 answer 400 "Reasoning is mandatory"; `llm._ask` now retries without it.
