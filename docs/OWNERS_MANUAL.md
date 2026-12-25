@@ -343,3 +343,17 @@ docker-compose up -d --build
 
 *One machine. Seven projects. Seven platforms. Nothing posts without your word,
 and nothing you ship goes unseen. — VINTINUUM*
+
+---
+
+# HOW CODE REACHES THE LIVE SERVER (2026-12-25)
+
+Push to `main` and wait. `scripts/auto-deploy.sh` runs on brain-srv every 2 minutes: it pulls
+`main`, rebuilds what changed, restarts those services when the worker is idle, checks they stay
+up, and rolls back by itself if they do not. Never `git pull` in `~/dircomedia` by hand.
+
+- Log: `ssh vinta@2.29.194.240 'tail -5 ~/logs/dircomedia-deploy.log'` (look for `DEPLOYED <sha>`)
+- Pause: `touch ~/.dircomedia-deploy-paused` on the server; resume by deleting that file
+- `REFUSED` in the log means the server copy has hand edits or commits that `main` lacks
+- `ecosystem.config.js` changes are noted in the log but not applied to PM2 automatically
+- Test: `bash scripts/verify/verify-auto-deploy.sh`
